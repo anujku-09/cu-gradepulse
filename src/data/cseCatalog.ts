@@ -106,7 +106,7 @@ export const MASTER_CSE_CATALOG: CatalogSubject[] = [
   { id: 'sem1-csh107', baseCode: 'CSH-107', name: 'Logical Thinking & Problem Solving', credits: 4.0, defaultType: 'Hybrid', group: 'A', defaultSemester: 1, tags: ['c', 'programming', 'logic'] },
   { id: 'sem1-smt121', baseCode: 'SMT-121', name: 'Mathematics-I', credits: 5.0, defaultType: 'Theory', group: 'A', defaultSemester: 1, tags: ['maths', 'calculus'] },
   { id: 'sem1-pch110', baseCode: 'PCH-110', name: 'Communication Skills-I', credits: 1.0, defaultType: 'Practical', group: 'A', defaultSemester: 1, tags: ['english', 'communication'] },
-  { id: 'sem1-cst110', baseCode: 'CST-110', name: 'Academic and Career Pathway Planning', credits: 0.0, defaultType: 'Theory', group: 'C', defaultSemester: 1, isExcluded: true, tags: ['non-graded', 'career'] },
+  { id: 'sem1-cst110', baseCode: 'CST-110', name: 'Academic and Career Pathway Planning', credits: 0.0, defaultType: 'Theory', group: 'C', defaultSemester: 1, tags: ['non-graded', 'career'] },
   { id: 'sem1-sph143', baseCode: 'SPH-143', name: 'Semiconductor Physics & Applications', credits: 3.0, defaultType: 'Hybrid', group: 'A', defaultSemester: 1, tags: ['physics', 'semiconductor'] },
   { id: 'sem1-uct103', baseCode: 'UCT-103', name: 'Universal Human Values-I', credits: 1.0, defaultType: 'Theory', group: 'A', defaultSemester: 1, tags: ['uhv', 'values'] },
   { id: 'sem1-ecp103', baseCode: 'ECP-103', name: 'Emerging & Disruptive Technologies Workshop', credits: 2.0, defaultType: 'Practical', group: 'A', defaultSemester: 1, tags: ['workshop', 'iot', 'tech'] },
@@ -121,7 +121,7 @@ export const MASTER_CSE_CATALOG: CatalogSubject[] = [
   { id: 'sem2-gpt121', baseCode: 'GPT-121', name: 'General Proficiency-I', credits: 1.0, defaultType: 'DirectGrade', group: 'B', defaultSemester: 2, tags: ['gp', 'proficiency'] },
   { id: 'sem2-csp105', baseCode: 'CSP-105', name: 'Programming Practice', credits: 1.0, defaultType: 'Practical', group: 'A', defaultSemester: 2, tags: ['coding', 'practice'] },
   { id: 'sem2-ech101', baseCode: 'ECH-101', name: 'Digital Electronics', credits: 4.0, defaultType: 'Hybrid', group: 'A', defaultSemester: 2, tags: ['de', 'gates', 'logic'] },
-  { id: 'sem2-tdt152', baseCode: 'TDT-152', name: 'Aptitude-I', credits: 1.0, defaultType: 'Theory', group: 'C', defaultSemester: 2, isExcluded: true, tags: ['aptitude', 'tpp', 'mng'] },
+  { id: 'sem2-tdt152', baseCode: 'TDT-152', name: 'Aptitude-I', credits: 1.0, defaultType: 'Theory', group: 'C', defaultSemester: 2, tags: ['aptitude', 'tpp', 'mng'] },
   { id: 'sem2-csp102', baseCode: 'CSP-102', name: 'Design Thinking & Innovation', credits: 1.0, defaultType: 'Practical', group: 'A', defaultSemester: 2, tags: ['dti', 'innovation'] },
   { id: 'sem2-ecp102', baseCode: 'ECP-102', name: 'AI Applications Lab', credits: 1.0, defaultType: 'Practical', group: 'A', defaultSemester: 2, tags: ['ai', 'lab'] },
   { id: 'sem2-mep102', baseCode: 'MEP-102', name: 'Computer Graphics Lab', credits: 1.0, defaultType: 'Practical', group: 'A', defaultSemester: 2, tags: ['graphics', 'cad', 'lab'] },
@@ -137,7 +137,7 @@ export const MASTER_CSE_CATALOG: CatalogSubject[] = [
   { id: 'sem3-smt241', baseCode: 'SMT-241', name: 'Probability and Statistics', credits: 4.0, defaultType: 'Theory', group: 'A', defaultSemester: 3, tags: ['pns', 'maths', 'statistics'] },
   { id: 'sem3-uct296', baseCode: 'UCT-296', name: 'Universal Human Values-2', credits: 2.0, defaultType: 'Theory', group: 'A', defaultSemester: 3, tags: ['uhv'] },
   { id: 'sem3-uci203', baseCode: 'UCI-203', name: 'Social Internship', credits: 2.0, defaultType: 'ContinuousEvaluation', group: 'A', defaultSemester: 3, tags: ['internship', 'social'] },
-  { id: 'sem3-tdp211', baseCode: 'TDP-211', name: 'Soft Skills-I', credits: 1.0, defaultType: 'Practical', group: 'C', defaultSemester: 3, isExcluded: true, tags: ['soft skills', 'mng'] },
+  { id: 'sem3-tdp211', baseCode: 'TDP-211', name: 'Soft Skills-I', credits: 1.0, defaultType: 'Practical', group: 'C', defaultSemester: 3, tags: ['soft skills', 'mng'] },
 
   // ========================
   // SEMESTER 4 (27 Cr)
@@ -148,8 +148,8 @@ export const MASTER_CSE_CATALOG: CatalogSubject[] = [
   { id: 'sem4-csh208', baseCode: 'CSH-208', name: 'Design and Analysis of Algorithms', credits: 4.0, defaultType: 'Hybrid', group: 'A', defaultSemester: 4, tags: ['daa', 'algorithms'] },
   { id: 'sem4-cst2xx', baseCode: 'CST-2XX', name: 'Professional Elective-I', credits: 3.0, defaultType: 'DirectGrade', group: 'B', defaultSemester: 4, tags: ['pe1', 'elective'] },
   { id: 'sem4-csr208', baseCode: 'CSR-208', name: 'Semester Mini Project', credits: 2.0, defaultType: 'ContinuousEvaluation', group: 'A', defaultSemester: 4, tags: ['project', 'mini'] },
-  { id: 'sem4-tdt292', baseCode: 'TDT-292', name: 'TPP: Aptitude-II', credits: 4.0, defaultType: 'Theory', group: 'C', defaultSemester: 4, isExcluded: true, tags: ['aptitude', 'tpp', 'mng'] },
-  { id: 'sem4-tdp291', baseCode: 'TDP-291', name: 'TPP: Soft Skills-II', credits: 2.0, defaultType: 'Practical', group: 'C', defaultSemester: 4, isExcluded: true, tags: ['soft skills', 'tpp', 'mng'] },
+  { id: 'sem4-tdt292', baseCode: 'TDT-292', name: 'TPP: Aptitude-II', credits: 4.0, defaultType: 'Theory', group: 'C', defaultSemester: 4, tags: ['aptitude', 'tpp', 'mng'] },
+  { id: 'sem4-tdp291', baseCode: 'TDP-291', name: 'TPP: Soft Skills-II', credits: 2.0, defaultType: 'Practical', group: 'C', defaultSemester: 4, tags: ['soft skills', 'tpp', 'mng'] },
   { id: 'sem4-cst254', baseCode: 'CST-254', name: 'NTPP: Introduction to Soft Computing', credits: 4.0, defaultType: 'Theory', group: 'A', defaultSemester: 4, tags: ['soft computing', 'ntpp', 'fuzzy'] },
   { id: 'sem4-csp256', baseCode: 'CSP-256', name: 'NTPP: Web Technologies', credits: 2.0, defaultType: 'Practical', group: 'A', defaultSemester: 4, tags: ['web', 'html', 'ntpp'] },
   { id: 'sem4-csp209', baseCode: 'CSP-209', name: 'Competitive Coding-I', credits: 1.0, defaultType: 'Practical', group: 'A', defaultSemester: 4, tags: ['cc', 'coding'] },
@@ -190,8 +190,8 @@ export const MASTER_CSE_CATALOG: CatalogSubject[] = [
   { id: 'sem6-pe4', baseCode: 'CST-3XX', name: 'Professional Elective-IV', credits: 3.0, defaultType: 'DirectGrade', group: 'B', defaultSemester: 6, tags: ['pe4', 'elective'] },
   { id: 'sem6-pe5', baseCode: 'CST-3XX', name: 'Professional Elective-V', credits: 3.0, defaultType: 'DirectGrade', group: 'B', defaultSemester: 6, tags: ['pe5', 'elective'] },
   { id: 'sem6-csr308', baseCode: 'CSR-308', name: 'Capstone Project-I', credits: 3.0, defaultType: 'ContinuousEvaluation', group: 'A', defaultSemester: 6, tags: ['capstone', 'project'] },
-  { id: 'sem6-tdp361', baseCode: 'TDP-361', name: 'TPP: Soft Skills-IV', credits: 1.0, defaultType: 'Practical', group: 'C', defaultSemester: 6, isExcluded: true, tags: ['soft skills', 'tpp', 'mng'] },
-  { id: 'sem6-tdt362', baseCode: 'TDT-362', name: 'TPP: Aptitude-IV', credits: 2.0, defaultType: 'Theory', group: 'C', defaultSemester: 6, isExcluded: true, tags: ['aptitude', 'tpp', 'mng'] },
+  { id: 'sem6-tdp361', baseCode: 'TDP-361', name: 'TPP: Soft Skills-IV', credits: 1.0, defaultType: 'Practical', group: 'C', defaultSemester: 6, tags: ['soft skills', 'tpp', 'mng'] },
+  { id: 'sem6-tdt362', baseCode: 'TDT-362', name: 'TPP: Aptitude-IV', credits: 2.0, defaultType: 'Theory', group: 'C', defaultSemester: 6, tags: ['aptitude', 'tpp', 'mng'] },
   { id: 'sem6-cst308', baseCode: 'CST-308', name: 'NTPP: Software Project Management', credits: 3.0, defaultType: 'Theory', group: 'A', defaultSemester: 6, tags: ['spm', 'ntpp', 'management'] },
   { id: 'sem6-csp309', baseCode: 'CSP-309', name: 'Competitive Coding-III', credits: 2.0, defaultType: 'Practical', group: 'A', defaultSemester: 6, tags: ['cc3', 'coding'] },
   { id: 'sem6-csp310', baseCode: 'CSP-310', name: 'Advanced DBMS', credits: 1.0, defaultType: 'Practical', group: 'A', defaultSemester: 6, tags: ['adbms', 'dbms'] },
@@ -216,7 +216,7 @@ export const MASTER_CSE_CATALOG: CatalogSubject[] = [
   { id: 'sem8-csr404', baseCode: 'CSR-404', name: 'Capstone Project-III', credits: 4.0, defaultType: 'ContinuousEvaluation', group: 'A', defaultSemester: 8, tags: ['capstone', 'project'] },
   { id: 'sem8-oe2', baseCode: 'OE-2', name: 'Open Elective-II', credits: 3.0, defaultType: 'DirectGrade', group: 'B', defaultSemester: 8, tags: ['open elective', 'oe2'] },
   { id: 'sem8-uct412', baseCode: 'UCT-412', name: 'Professional Ethics', credits: 2.0, defaultType: 'Theory', group: 'A', defaultSemester: 8, tags: ['ethics'] },
-  { id: 'sem8-int401', baseCode: 'INT-401', name: 'Industrial Internship Project', credits: 12.0, defaultType: 'ContinuousEvaluation', group: 'A', defaultSemester: 8, isExcluded: true, batchNote: 'Full-Sem Track (Include & exclude coursework if opted)', tags: ['internship', '6-month', 'project'] },
+  { id: 'sem8-int401', baseCode: 'INT-401', name: 'Industrial Internship Project', credits: 12.0, defaultType: 'ContinuousEvaluation', group: 'A', defaultSemester: 8, batchNote: 'Full-Sem Track (Exclude coursework if opted)', tags: ['internship', '6-month', 'project'] },
 ];
 
 /**

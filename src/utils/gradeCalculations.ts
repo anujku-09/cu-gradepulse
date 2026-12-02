@@ -138,7 +138,8 @@ export function calculateCourseResult(course: Course, globalCutoffs: GradeCutoff
     const activeGrade = grade || 'B';
     const gradePoint = isUnselected ? 0 : GRADE_POINTS[activeGrade];
     const totalWeightedScore = isUnselected ? 0 : (cutoffs[activeGrade] ?? 80);
-    const isExcluded = !!course.isExcluded || course.credits <= 0;
+    const isExcluded = !!course.isExcluded;
+    const effectiveCredits = isExcluded || course.credits <= 0 ? 0 : course.credits;
 
     return {
       courseId: course.id,
@@ -154,7 +155,7 @@ export function calculateCourseResult(course: Course, globalCutoffs: GradeCutoff
       gradePoint,
       isBacklog: false,
       isExcluded,
-      effectiveCredits: isExcluded ? 0 : course.credits,
+      effectiveCredits,
       gradeCutoffs: cutoffs,
       targetRequirements: []
     };
@@ -202,10 +203,10 @@ export function calculateCourseResult(course: Course, globalCutoffs: GradeCutoff
   let gradePoint = GRADE_POINTS[predictedGrade];
 
   // A backlog is ONLY real if user has entered marks AND still fails (< 40)
-  const isExcluded = !!course.isExcluded || course.credits <= 0;
-  const isBacklog = !isExcluded && hasUserEnteredAnyMarks && predictedGrade === 'F';
+  const isExcluded = !!course.isExcluded;
+  const isBacklog = !isExcluded && course.credits > 0 && hasUserEnteredAnyMarks && predictedGrade === 'F';
 
-  const effectiveCredits = isExcluded ? 0 : course.credits;
+  const effectiveCredits = isExcluded || course.credits <= 0 ? 0 : course.credits;
 
   // Calculate what-if external targets for each grade tier
   const tiers: GradeLevel[] = ['D', 'C', 'C+', 'B', 'B+', 'A', 'A+'];
