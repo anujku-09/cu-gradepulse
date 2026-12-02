@@ -55,31 +55,43 @@ function matchComponentInLine(line: string, comp: AssessmentComponent): RegExpMa
 
   // MST-1 / Mid-Semester Test-1 (Theory / Hybrid)
   if (cName.includes('mst-1')) {
-    return line.match(/mid[-_\s]*semester\s*test[-_\s]*1(?:\s*hybrid)?\b|mst[-_\s]*1(?:\s*hybrid)?\b/i);
+    return line.match(/mid[-_\s]*(?:semester\s*)?test[-_\s]*1(?:\s*hybrid)?\b|mst[-_\s]*1(?:\s*hybrid)?\b/i);
   }
   // MST-2 / Mid-Semester Test-2 (Theory / Hybrid)
   if (cName.includes('mst-2')) {
-    return line.match(/mid[-_\s]*semester\s*test[-_\s]*2(?:\s*hybrid)?\b|mst[-_\s]*2(?:\s*hybrid)?\b/i);
+    return line.match(/mid[-_\s]*(?:semester\s*)?test[-_\s]*2(?:\s*hybrid)?\b|mst[-_\s]*2(?:\s*hybrid)?\b/i);
   }
-  // Practical MST
-  if (cName.includes('practical mst')) {
-    return line.match(/practical\s*(?:mid[-_\s]*semester\s*test|mst)\b|prac(?:tical)?[-_\s]*mst\b/i);
+  // Practical MST / Practical Mid Term
+  if (cName.includes('practical mst') || cName.includes('practical mid term')) {
+    return line.match(/practical\s*(?:mid[-_\s]*semester\s*test|mid[-_\s]*term|mst)\b|prac(?:tical)?[-_\s]*mst\b/i);
   }
   // Mid-Term Test (CC-2, FSD-2, Practical)
   if (cName.includes('mid-term')) {
     return line.match(/mid[-_\s]*term(?:\s*test)?/i);
   }
-  // Practical Evaluations
-  if (cName.includes('practical eval')) {
-    return line.match(/practical\s*eval(?:uations?)?/i);
+  // Practical Evaluations / Practical End Term
+  if (cName.includes('practical eval') || cName.includes('practical end')) {
+    return line.match(/practical\s*(?:eval(?:uations?)?|end[-_\s]*term)\b/i);
   }
-  // Assignment / PBL
+  // Case Study / Course Project
+  if (cName.includes('case study') || cName.includes('course project')) {
+    return line.match(/case\s*study(?:\s*(?:or|\/)\s*course\s*project)?|course\s*project/i);
+  }
+  // Assignment / Assignment Mark / PBL
   if (cName.includes('assignment') && !cName.includes('live')) {
-    return line.match(/assignment[\/\s]*pbl|assignment|pbl\b/i);
+    return line.match(/assignment(?:\s*mark|[\/\s]*pbl)?|\bpbl\b/i);
   }
-  // Surprise Test
+  // Surprise Test / Surprise Test or Quiz
   if (cName.includes('surprise')) {
-    return line.match(/surprise(?:\s*test)?/i);
+    return line.match(/surprise(?:\s*test)?(?:\s*(?:or|\/)\s*quiz)?/i);
+  }
+  // Class Room Participation (Pathway)
+  if (cName.includes('class room participation') || cName.includes('classroom participation')) {
+    return line.match(/class\s*room\s*participation/i);
+  }
+  // Class Activity / Class Activities (UHV / Pathway)
+  if (cName.includes('class activit')) {
+    return line.match(/class\s*activit(?:y|ies)/i);
   }
   // Attendance Marks / LMS Engagement / Conduct
   if (cName.includes('attendance')) {
@@ -99,11 +111,11 @@ function matchComponentInLine(line: string, comp: AssessmentComponent): RegExpMa
     const num = numMatch ? numMatch[0] : '1';
     return line.match(new RegExp(`live\\s*assignment[-_\\s#]*${num}\\b`, 'i'));
   }
-  // Experiment / Worksheet / Projects 1 to 10
-  if (cName.includes('experiment') || cName.includes('worksheet')) {
+  // Experiment / Worksheet / Practical Assessment 1 to 10
+  if (cName.includes('experiment') || cName.includes('worksheet') || cName.includes('practical assessment')) {
     const numMatch = cName.match(/\d+/);
     const num = numMatch ? numMatch[0] : '1';
-    return line.match(new RegExp(`(?:practical\\s*worksheet(?:\\s*\\/\\s*projects?)?|worksheet|experiment|exp)[-_\\s#]*${num}\\b`, 'i'));
+    return line.match(new RegExp(`(?:practical\\s*(?:worksheet(?:\\s*\\/\\s*projects?)?|assessment)|worksheet|experiment|exp)[-_\\s#]*${num}\\b(?:\\s*\\/\\s*project\\s*evaluation)?`, 'i'));
   }
   // Numbered Quiz (Soft Skills Quiz 1, 2, 3)
   if (cName.includes('quiz-') || cName.includes('quiz 1') || cName.includes('quiz 2') || cName.includes('quiz 3')) {
@@ -192,8 +204,9 @@ function findLoadedCourseByLine(line: string, courses: Course[], codeStr?: strin
     const exact = courses.find(c => c.code.toLowerCase().replace(/[^a-z0-9]/g, '') === cleanCode);
     if (exact) return exact;
 
-    const agnosticKey = toYearAgnosticKey(codeStr);
-    const agnostic = courses.find(c => toYearAgnosticKey(c.code) === agnosticKey);
+    const normalizeAlias = (k: string) => (k === 'csh107' ? 'csh101' : k);
+    const agnosticKey = normalizeAlias(toYearAgnosticKey(codeStr));
+    const agnostic = courses.find(c => normalizeAlias(toYearAgnosticKey(c.code)) === agnosticKey);
     if (agnostic) return agnostic;
   }
 

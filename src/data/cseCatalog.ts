@@ -3,9 +3,14 @@ import {
   INITIAL_BLANK_COURSES,
   SAMPLE_CSE_COURSES,
   createContinuousInternalComponents,
+  createNepHybridComponents,
+  createNepPracticalComponents,
+  createNepTheoryComponents,
+  createPathwayMcqComponents,
   createStandardHybridComponents,
   createStandardPracticalComponents,
   createStandardTheoryComponents,
+  createUctMcqComponents,
   getCoursesForTrack,
 } from './courses';
 
@@ -31,7 +36,7 @@ export interface SemesterMetaInfo {
 }
 
 export const SEMESTER_METADATA: Record<SemesterId, SemesterMetaInfo> = {
-  1: { id: 1, roman: 'I', title: 'Semester I', subtitle: 'Foundations & Physics', targetCredits: 20 },
+  1: { id: 1, roman: 'I', title: 'Semester I', subtitle: 'Foundations & Physics', targetCredits: 21 },
   2: { id: 2, roman: 'II', title: 'Semester II', subtitle: 'Data Structures & Digital Logic', targetCredits: 23 },
   3: { id: 3, roman: 'III', title: 'Semester III', subtitle: 'Architecture, DBMS & P&S', targetCredits: 22 },
   4: { id: 4, roman: 'IV', title: 'Semester IV', subtitle: 'OS, Java OOP, DAA & SE', targetCredits: 27 },
@@ -103,12 +108,12 @@ export const MASTER_CSE_CATALOG: CatalogSubject[] = [
   // ========================
   // SEMESTER 1 (20 Cr)
   // ========================
-  { id: 'sem1-csh107', baseCode: 'CSH-107', name: 'Logical Thinking & Problem Solving', credits: 4.0, defaultType: 'Hybrid', group: 'A', defaultSemester: 1, tags: ['c', 'programming', 'logic'] },
+  { id: 'sem1-csh107', baseCode: 'CSH-101', name: 'Logical Thinking & Problem Solving', credits: 4.0, defaultType: 'Hybrid', group: 'A', defaultSemester: 1, tags: ['c', 'programming', 'logic', 'csh-107', '107'] },
   { id: 'sem1-smt121', baseCode: 'SMT-121', name: 'Mathematics-I', credits: 5.0, defaultType: 'Theory', group: 'A', defaultSemester: 1, tags: ['maths', 'calculus'] },
-  { id: 'sem1-pch110', baseCode: 'PCH-110', name: 'Communication Skills-I', credits: 1.0, defaultType: 'Practical', group: 'A', defaultSemester: 1, tags: ['english', 'communication'] },
-  { id: 'sem1-cst110', baseCode: 'CST-110', name: 'Academic and Career Pathway Planning', credits: 0.0, defaultType: 'Theory', group: 'C', defaultSemester: 1, tags: ['non-graded', 'career'] },
+  { id: 'sem1-pch110', baseCode: 'PCH-110', name: 'Communication Skills-I', credits: 1.0, defaultType: 'Hybrid', group: 'A', defaultSemester: 1, tags: ['english', 'communication'] },
+  { id: 'sem1-cst110', baseCode: 'CST-110', name: 'Academic and Career Pathway Planning', credits: 1.0, defaultType: 'Theory', group: 'C', defaultSemester: 1, tags: ['pathway', 'career'] },
   { id: 'sem1-sph143', baseCode: 'SPH-143', name: 'Semiconductor Physics & Applications', credits: 3.0, defaultType: 'Hybrid', group: 'A', defaultSemester: 1, tags: ['physics', 'semiconductor'] },
-  { id: 'sem1-uct103', baseCode: 'UCT-103', name: 'Universal Human Values-I', credits: 1.0, defaultType: 'Theory', group: 'A', defaultSemester: 1, tags: ['uhv', 'values'] },
+  { id: 'sem1-uct103', baseCode: 'UCT-103', name: 'Universal Human Values, Ethics and Life Skills-1', credits: 1.0, defaultType: 'Theory', group: 'A', defaultSemester: 1, tags: ['uhv', 'values'] },
   { id: 'sem1-ecp103', baseCode: 'ECP-103', name: 'Emerging & Disruptive Technologies Workshop', credits: 2.0, defaultType: 'Practical', group: 'A', defaultSemester: 1, tags: ['workshop', 'iot', 'tech'] },
   { id: 'sem1-sph141', baseCode: 'SPH-141', name: 'Engineering Physics', credits: 4.0, defaultType: 'Hybrid', group: 'A', defaultSemester: 1, tags: ['physics'] },
 
@@ -117,7 +122,7 @@ export const MASTER_CSE_CATALOG: CatalogSubject[] = [
   // ========================
   { id: 'sem2-csh103', baseCode: 'CSH-103', name: 'Basic Data Structures', credits: 4.0, defaultType: 'Hybrid', group: 'A', defaultSemester: 2, tags: ['dsa', 'c++', 'arrays'] },
   { id: 'sem2-smt125', baseCode: 'SMT-125', name: 'Mathematics-II', credits: 5.0, defaultType: 'Theory', group: 'A', defaultSemester: 2, tags: ['maths', 'linear algebra'] },
-  { id: 'sem2-pch111', baseCode: 'PCH-111', name: 'Communications Skills-II', credits: 1.0, defaultType: 'Practical', group: 'A', defaultSemester: 2, tags: ['english', 'communication'] },
+  { id: 'sem2-pch111', baseCode: 'PCH-111', name: 'Communications Skills-II', credits: 1.0, defaultType: 'Hybrid', group: 'A', defaultSemester: 2, tags: ['english', 'communication'] },
   { id: 'sem2-gpt121', baseCode: 'GPT-121', name: 'General Proficiency-I', credits: 1.0, defaultType: 'DirectGrade', group: 'B', defaultSemester: 2, tags: ['gp', 'proficiency'] },
   { id: 'sem2-csp105', baseCode: 'CSP-105', name: 'Programming Practice', credits: 1.0, defaultType: 'Practical', group: 'A', defaultSemester: 2, tags: ['coding', 'practice'] },
   { id: 'sem2-ech101', baseCode: 'ECH-101', name: 'Digital Electronics', credits: 4.0, defaultType: 'Hybrid', group: 'A', defaultSemester: 2, tags: ['de', 'gates', 'logic'] },
@@ -287,6 +292,9 @@ export function createCourseFromCatalog(
     };
   }
 
+  const isNepScheme = item.defaultSemester <= 4;
+  const upperBase = item.baseCode.toUpperCase();
+
   if (item.defaultType === 'Practical') {
     return {
       id,
@@ -296,11 +304,13 @@ export function createCourseFromCatalog(
       type: 'Practical',
       group: item.group,
       isExcluded: item.isExcluded,
-      externalName: 'External Viva / Lab Exam',
+      externalName: isNepScheme ? 'External Viva / Voce' : 'External Viva / Lab Exam',
       externalRawMax: 40,
       externalWeightage: 40,
       externalTargetScore: isSample ? 34 : 0,
-      components: createStandardPracticalComponents(compPrefix, isSample),
+      components: isNepScheme
+        ? createNepPracticalComponents(compPrefix, isSample)
+        : createStandardPracticalComponents(compPrefix, isSample),
     };
   }
 
@@ -313,11 +323,13 @@ export function createCourseFromCatalog(
       type: 'Hybrid',
       group: item.group,
       isExcluded: item.isExcluded,
-      externalName: 'End Term Hybrid Theory',
+      externalName: isNepScheme ? 'End Term Theory Exam' : 'End Term Hybrid Theory',
       externalRawMax: 60,
-      externalWeightage: 30,
+      externalWeightage: isNepScheme ? 25 : 30,
       externalTargetScore: isSample ? 48 : 0,
-      components: createStandardHybridComponents(compPrefix, isSample),
+      components: isNepScheme
+        ? createNepHybridComponents(compPrefix, isSample)
+        : createStandardHybridComponents(compPrefix, isSample),
     };
   }
 
@@ -338,7 +350,59 @@ export function createCourseFromCatalog(
     };
   }
 
-  // Standard Theory (40/60)
+  // Semesters 1-4 NEP MCQ & Theory Models
+  if (isNepScheme) {
+    if (upperBase.startsWith('UCT-')) {
+      return {
+        id,
+        code,
+        name: item.name,
+        credits: item.credits,
+        type: 'Theory',
+        group: item.group,
+        isExcluded: item.isExcluded,
+        externalName: 'External Theory',
+        externalRawMax: 60,
+        externalWeightage: 60,
+        externalTargetScore: isSample ? 48 : 0,
+        components: createUctMcqComponents(compPrefix, isSample),
+      };
+    }
+
+    if (upperBase === 'CST-110') {
+      return {
+        id,
+        code,
+        name: item.name,
+        credits: item.credits,
+        type: 'Theory',
+        group: item.group,
+        isExcluded: item.isExcluded,
+        externalName: 'External Theory',
+        externalRawMax: 60,
+        externalWeightage: 50,
+        externalTargetScore: isSample ? 45 : 0,
+        components: createPathwayMcqComponents(compPrefix, isSample),
+      };
+    }
+
+    return {
+      id,
+      code,
+      name: item.name,
+      credits: item.credits,
+      type: 'Theory',
+      group: item.group,
+      isExcluded: item.isExcluded,
+      externalName: 'External Theory',
+      externalRawMax: 60,
+      externalWeightage: 50,
+      externalTargetScore: isSample ? 45 : 0,
+      components: createNepTheoryComponents(compPrefix, isSample),
+    };
+  }
+
+  // Standard Theory (40/60) for Semesters 5-8
   return {
     id,
     code,

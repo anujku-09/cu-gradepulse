@@ -151,6 +151,243 @@ export function createStandardHybridComponents(prefix: string, isSample = false)
   ];
 }
 
+// ============================================================================
+// NEP 2020 / Batch '25-'26 Assessment Models (Semesters 1 - 4)
+// ============================================================================
+
+export function createNepTheoryComponents(prefix: string, isSample = false): AssessmentComponent[] {
+  return [
+    {
+      id: `${prefix}-att`,
+      name: 'Attendance Marks',
+      rawMax: 2,
+      weightage: 2,
+      rawObtained: isSample ? 2 : 0,
+      category: 'Attendance' as const,
+    },
+    {
+      id: `${prefix}-mst1`,
+      name: 'MST-1',
+      rawMax: 20,
+      weightage: 10,
+      rawObtained: isSample ? 16 : 0,
+      category: 'MST' as const,
+    },
+    {
+      id: `${prefix}-mst2`,
+      name: 'MST-2',
+      rawMax: 20,
+      weightage: 10,
+      rawObtained: isSample ? 16 : 0,
+      category: 'MST' as const,
+    },
+    {
+      id: `${prefix}-assign`,
+      name: 'Assignment',
+      rawMax: 12,
+      weightage: 12,
+      rawObtained: isSample ? 10 : 0,
+      category: 'Assignment' as const,
+    },
+    {
+      id: `${prefix}-surprise`,
+      name: 'Surprise Test/Quiz',
+      rawMax: 12,
+      weightage: 6,
+      rawObtained: isSample ? 10 : 0,
+      category: 'Surprise Test' as const,
+    },
+    {
+      id: `${prefix}-casestudy`,
+      name: 'Case Study/Course Project',
+      rawMax: 20,
+      weightage: 10,
+      rawObtained: isSample ? 17 : 0,
+      category: 'Assignment' as const,
+    },
+  ];
+}
+
+export function createNepPracticalComponents(prefix: string, isSample = false): AssessmentComponent[] {
+  return [
+    {
+      id: `${prefix}-pa1`,
+      name: 'Practical Assessment 1',
+      rawMax: 30,
+      weightage: 15,
+      rawObtained: isSample ? 27 : 0,
+      category: 'Experiment' as const,
+    },
+    {
+      id: `${prefix}-pa2`,
+      name: 'Practical Assessment 2',
+      rawMax: 30,
+      weightage: 15,
+      rawObtained: isSample ? 27 : 0,
+      category: 'Experiment' as const,
+    },
+    {
+      id: `${prefix}-pa3`,
+      name: 'Practical Assessment 3/Project Evaluation',
+      rawMax: 30,
+      weightage: 15,
+      rawObtained: isSample ? 27 : 0,
+      category: 'Experiment' as const,
+    },
+    {
+      id: `${prefix}-pmst`,
+      name: 'Practical MST',
+      rawMax: 30,
+      weightage: 15,
+      rawObtained: isSample ? 26 : 0,
+      category: 'MST' as const,
+    },
+  ];
+}
+
+export function createNepHybridComponents(prefix: string, isSample = false): AssessmentComponent[] {
+  return [
+    {
+      id: `${prefix}-att`,
+      name: 'Attendance Marks',
+      rawMax: 2,
+      weightage: 2,
+      rawObtained: isSample ? 2 : 0,
+      category: 'Attendance' as const,
+    },
+    {
+      id: `${prefix}-mst1`,
+      name: 'MST-1 Hybrid',
+      rawMax: 20,
+      weightage: 5,
+      rawObtained: isSample ? 16 : 0,
+      category: 'MST' as const,
+    },
+    {
+      id: `${prefix}-mst2`,
+      name: 'MST-2 Hybrid',
+      rawMax: 20,
+      weightage: 5,
+      rawObtained: isSample ? 16 : 0,
+      category: 'MST' as const,
+    },
+    {
+      id: `${prefix}-pa1`,
+      name: 'Practical assessment-1',
+      rawMax: 30,
+      weightage: 7.5,
+      rawObtained: isSample ? 27 : 0,
+      category: 'Experiment' as const,
+    },
+    {
+      id: `${prefix}-pa2`,
+      name: 'Practical assessment-2',
+      rawMax: 30,
+      weightage: 7.5,
+      rawObtained: isSample ? 27 : 0,
+      category: 'Experiment' as const,
+    },
+    {
+      id: `${prefix}-pa3`,
+      name: 'Practical assessment-3/Project Evaluation',
+      rawMax: 30,
+      weightage: 7.5,
+      rawObtained: isSample ? 27 : 0,
+      category: 'Experiment' as const,
+    },
+    {
+      id: `${prefix}-casestudy`,
+      name: 'Case Study or Course Project',
+      rawMax: 20,
+      weightage: 5,
+      rawObtained: isSample ? 17 : 0,
+      category: 'Assignment' as const,
+    },
+    {
+      id: `${prefix}-pmst`,
+      name: 'Practical Mid Term',
+      rawMax: 30,
+      weightage: 7.5,
+      rawObtained: isSample ? 26 : 0,
+      category: 'MST' as const,
+    },
+    {
+      id: `${prefix}-surprise`,
+      name: 'Surprise Test or Quiz',
+      rawMax: 12,
+      weightage: 3,
+      rawObtained: isSample ? 10 : 0,
+      category: 'Surprise Test' as const,
+    },
+    {
+      id: `${prefix}-assign`,
+      name: 'Assignment Mark',
+      rawMax: 12,
+      weightage: 5,
+      rawObtained: isSample ? 10 : 0,
+      category: 'Assignment' as const,
+    },
+    {
+      id: `${prefix}-pracend`,
+      name: 'Practical End Term',
+      rawMax: 40,
+      weightage: 20,
+      rawObtained: isSample ? 35 : 0,
+      category: 'PracticalEvaluation' as const,
+    },
+  ];
+}
+
+export function createUctMcqComponents(prefix: string, isSample = false): AssessmentComponent[] {
+  return [
+    {
+      id: `${prefix}-att`,
+      name: 'Attendance Marks',
+      rawMax: 2,
+      weightage: 2,
+      rawObtained: isSample ? 2 : 0,
+      category: 'Attendance' as const,
+    },
+    {
+      id: `${prefix}-pbl`,
+      name: 'Assignment/PBL',
+      rawMax: 18,
+      weightage: 18,
+      rawObtained: isSample ? 16 : 0,
+      category: 'Assignment' as const,
+    },
+    {
+      id: `${prefix}-activity`,
+      name: 'Class Activity',
+      rawMax: 20,
+      weightage: 20,
+      rawObtained: isSample ? 18 : 0,
+      category: 'Assignment' as const,
+    },
+  ];
+}
+
+export function createPathwayMcqComponents(prefix: string, isSample = false): AssessmentComponent[] {
+  return [
+    {
+      id: `${prefix}-participation`,
+      name: 'Class Room Participation',
+      rawMax: 20,
+      weightage: 20,
+      rawObtained: isSample ? 18 : 0,
+      category: 'Attendance' as const,
+    },
+    {
+      id: `${prefix}-activities`,
+      name: 'Class Activities',
+      rawMax: 30,
+      weightage: 30,
+      rawObtained: isSample ? 27 : 0,
+      category: 'Assignment' as const,
+    },
+  ];
+}
+
 export function createContinuousInternalComponents(prefix: string, isSample = false): AssessmentComponent[] {
   return [
     {
@@ -205,8 +442,8 @@ export function detectAssessmentSchemeFromCode(code: string, name: string = ''):
     return 'DirectGrade';
   }
 
-  // 2. Hybrid PBL & Track Hybrids (24CSH-..., Swift, iOS, IoT Network)
-  if (c.includes('CSH') || c.includes('24CSH-352') || c.includes('24CSP-353') || c.includes('24CST-360') || n.includes('swift') || n.includes('ios app') || n.includes('iot network') || n.includes('(hybrid)') || n.includes('hybrid') || n.includes('pbl')) {
+  // 2. Hybrid PBL & Track Hybrids (CSH-..., PCH-110/111, SPH-..., ECH-..., Swift, iOS, IoT Network)
+  if (c.includes('CSH') || c.includes('PCH') || c.includes('SPH') || c.includes('ECH') || c.includes('24CSH-352') || c.includes('24CSP-353') || c.includes('24CST-360') || n.includes('swift') || n.includes('ios app') || n.includes('iot network') || n.includes('(hybrid)') || n.includes('hybrid') || n.includes('pbl')) {
     return 'Hybrid';
   }
 
@@ -215,8 +452,8 @@ export function detectAssessmentSchemeFromCode(code: string, name: string = ''):
     return 'ContinuousEvaluation';
   }
 
-  // 4. Practical Lab (24CSP-..., 24TDP-..., Lab, Viva)
-  if (c.includes('CSP') || c.includes('TDP') || n.includes('lab') || n.includes('practical') || n.includes('viva') || n.includes('testing')) {
+  // 4. Practical Lab (CSP-..., TDP-..., ECP-..., MEP-..., Lab, Viva)
+  if (c.includes('CSP') || c.includes('TDP') || c.includes('ECP') || c.includes('MEP') || n.includes('lab') || n.includes('practical') || n.includes('viva') || n.includes('testing')) {
     return 'Practical';
   }
 

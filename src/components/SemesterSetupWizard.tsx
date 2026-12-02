@@ -249,7 +249,10 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
   const pracEvalComp =
     activeCourse && (activeCourse.type === 'Hybrid' || activeCourse.type === 'Practical')
       ? activeCourse.components.find(
-          c => c.category === 'PracticalEvaluation' || c.name.toLowerCase().includes('practical eval')
+          c =>
+            c.category === 'PracticalEvaluation' ||
+            c.name.toLowerCase().includes('practical eval') ||
+            c.name.toLowerCase().includes('practical end')
         )
       : undefined;
 
@@ -910,10 +913,10 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                         ? 'bg-indigo-950/60 text-indigo-300 border-indigo-500/30'
                         : 'bg-cyan-950/60 text-cyan-300 border-cyan-500/30'
                     }`}>
-                      {activeCourse.type === 'Hybrid' ? 'HYBRID 70/30' :
+                      {activeCourse.type === 'Hybrid' ? `HYBRID ${Math.round(activeResult.maxInternalWeightage)}/${Math.round(activeCourse.externalWeightage)}` :
                        activeCourse.type === 'ContinuousEvaluation' ? '100% INTERNAL' :
-                       activeCourse.type === 'Practical' ? 'PRACTICAL 60/40' :
-                       activeCourse.type === 'DirectGrade' ? 'DIRECT GRADE' : 'THEORY 40/60'}
+                       activeCourse.type === 'Practical' ? `PRACTICAL ${Math.round(activeResult.maxInternalWeightage)}/${Math.round(activeCourse.externalWeightage)}` :
+                       activeCourse.type === 'DirectGrade' ? 'DIRECT GRADE' : `THEORY ${Math.round(activeResult.maxInternalWeightage)}/${Math.round(activeCourse.externalWeightage)}`}
                     </span>
                     {activeCourse.credits >= 3.0 && (
                       <span className="text-[10px] font-semibold text-amber-300 bg-amber-950/60 px-2 py-0.5 rounded border border-amber-800/40">

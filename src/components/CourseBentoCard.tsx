@@ -76,11 +76,14 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
   );
   const hasFullAttendance = attendanceComp ? attendanceComp.rawObtained >= attendanceComp.rawMax : false;
 
-  // Assumed External Practical component (e.g. Hybrid "Practical Evaluations" 40 raw -> 20 wt)
+  // Assumed External Practical component (e.g. Hybrid "Practical Evaluations" or "Practical End Term" 40 raw -> 20 wt)
   const pracEvalComp =
     course.type === 'Hybrid' || course.type === 'Practical'
       ? course.components.find(
-          c => c.category === 'PracticalEvaluation' || c.name.toLowerCase().includes('practical eval')
+          c =>
+            c.category === 'PracticalEvaluation' ||
+            c.name.toLowerCase().includes('practical eval') ||
+            c.name.toLowerCase().includes('practical end')
         )
       : undefined;
 
@@ -137,10 +140,10 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
                 ? 'bg-indigo-950/60 text-indigo-300 border-indigo-500/30'
                 : 'bg-cyan-950/60 text-cyan-300 border-cyan-500/30'
             }`}>
-              {course.type === 'Hybrid' ? 'HYBRID 70/30' :
+              {course.type === 'Hybrid' ? `HYBRID ${Math.round(maxInternalWeightage)}/${Math.round(course.externalWeightage)}` :
                course.type === 'ContinuousEvaluation' ? '100% INTERNAL' :
-               course.type === 'Practical' ? 'PRACTICAL 60/40' :
-               course.type === 'DirectGrade' ? 'DIRECT GRADE' : 'THEORY 40/60'}
+               course.type === 'Practical' ? `PRACTICAL ${Math.round(maxInternalWeightage)}/${Math.round(course.externalWeightage)}` :
+               course.type === 'DirectGrade' ? 'DIRECT GRADE' : `THEORY ${Math.round(maxInternalWeightage)}/${Math.round(course.externalWeightage)}`}
             </span>
           </div>
 
