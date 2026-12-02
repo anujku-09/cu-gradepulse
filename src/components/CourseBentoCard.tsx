@@ -8,7 +8,8 @@ import {
   EyeOff,
   Check,
   ClipboardPaste,
-  Settings2
+  Settings2,
+  ArrowLeftRight
 } from 'lucide-react';
 import { Course, CourseResult, GradeLevel, CourseType } from '../types';
 import { GRADE_COLORS, GRADE_POINTS } from '../utils/gradeCalculations';
@@ -27,6 +28,7 @@ interface CourseBentoCardProps {
   onQuickPreset: (courseId: string, preset: 'full' | 'average' | 'reset') => void;
   onInspect: (courseId: string) => void;
   onOpenEditCourse?: (course: Course) => void;
+  onOpenSwapSubject?: (course: Course) => void;
   onConvertCourseMode?: (courseId: string, targetType: CourseType) => void;
 }
 
@@ -41,6 +43,7 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
   onToggleCourseExcluded,
   onInspect,
   onOpenEditCourse,
+  onOpenSwapSubject,
   onConvertCourseMode,
 }) => {
   const [isAccordionOpen, setIsAccordionOpen] = useState(false);
@@ -204,6 +207,19 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
               </button>
               <MicroTooltip content="Subject Config: Modify course code, credits, or convert evaluation pattern (Theory, Practical, Hybrid 70/30, 100% Internal, or Direct Grade)." />
             </div>
+          )}
+
+          {/* Cross-Class Subject Swap Trigger */}
+          {onOpenSwapSubject && (
+            <button
+              type="button"
+              onClick={() => onOpenSwapSubject(course)}
+              title="Swap this slot with another CSE subject across Semesters 1–8 or batches"
+              className="flex items-center justify-center gap-1 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 px-3 sm:px-2.5 py-1.5 sm:py-1 rounded-full text-[11px] sm:text-[11px] font-mono text-cyan-300 hover:text-white bg-cyan-950/40 hover:bg-cyan-900/50 border border-cyan-500/30 transition-colors touch-manipulation"
+            >
+              <ArrowLeftRight className="w-3.5 h-3.5 sm:w-3 sm:h-3 text-cyan-400" />
+              <span>Swap</span>
+            </button>
           )}
 
           {/* Attendance 1-click toggle if present */}

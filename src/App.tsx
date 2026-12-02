@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
-import { Course, CourseType, CurveMode, GradeCutoffs, GradeLevel, SemesterCalculation, CohortTrackId } from './types';
+import { BatchYear, Course, CourseType, CurveMode, GradeCutoffs, GradeLevel, SemesterCalculation, CohortTrackId, SemesterId } from './types';
 import { 
   INITIAL_BLANK_COURSES, 
   SAMPLE_CSE_COURSES, 
@@ -29,6 +29,14 @@ import {
   detectTrackFromCourses, 
   convertCourseMode 
 } from './data/courses';
+import {
+  CatalogSubject,
+  SEMESTER_METADATA,
+  applyBatchYearToCourses,
+  createCourseFromCatalog,
+  getCoursesForSemester
+} from './data/cseCatalog';
+import { DetectedUnloadedCourse } from './utils/cuimsParser';
 import { CURVE_PRESETS, calculateSemester, calculateCgpaForecast } from './utils/gradeCalculations';
 
 import { Navbar } from './components/Navbar';
@@ -48,6 +56,7 @@ import { getGlobalHearts } from './services/heartCounter';
 import { CohortTrackModal } from './components/CohortTrackModal';
 import { AddCustomCourseModal } from './components/AddCustomCourseModal';
 import { EditCourseModal } from './components/EditCourseModal';
+import { SwapSubjectModal } from './components/SwapSubjectModal';
 
 export const App: React.FC = () => {
   // Clear any residual browser storage so application always starts clean from start on refresh or tab reopen
@@ -58,10 +67,10 @@ export const App: React.FC = () => {
     } catch (e) {}
   }, []);
 
-  // 1. Course State (Starts fresh on every load / refresh with clean blank slate)
+  // 1. Course, Batch, Semester & Track State (Starts fresh on Batch '24, Sem V, General CSE Set F)
+  const [batchYear, setBatchYear] = useState<BatchYear>('24');
+  const [currentSemester, setCurrentSemester] = useState<SemesterId>(5);
   const [courses, setCourses] = useState<Course[]>(INITIAL_BLANK_COURSES);
-
-  // Track State (Starts fresh at General CSE Set F)
   const [currentTrackId, setCurrentTrackId] = useState<CohortTrackId>('general');
 
   // 2. View Mode (Simple vs Detailed)
@@ -93,6 +102,7 @@ export const App: React.FC = () => {
   const [isTrackModalOpen, setIsTrackModalOpen] = useState(false);
   const [isAddCustomCourseOpen, setIsAddCustomCourseOpen] = useState(false);
   const [editingCourse, setEditingCourse] = useState<Course | null>(null);
+  const [swapTargetCourse, setSwapTargetCourse] = useState<Course | null>(null);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [globalHearts, setGlobalHearts] = useState<number>(() => {
     try {
@@ -203,15 +213,15 @@ export const App: React.FC = () => {
   }, []);
 
   const handleStartBlank = useCallback(() => {
-    setCourses(INITIAL_BLANK_COURSES);
-  }, []);
+    setCourses(getCoursesForSemester(currentSemester, batchYear, currentTrackId, false));
+  }, [currentSemester, batchYear, currentTrackId]);
 
   const handleLoadSample = useCallback(() => {
-    setCourses(SAMPLE_CSE_COURSES);
+    setCourses(getCoursesForSemester(currentSemester, batchYear, currentTrackId, true));
     try {
       confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
     } catch (e) {}
-  }, []);
+  }, [currentSemester, batchYear, currentTrackId]);
 
   const handleToggleCourseExcluded = useCallback((courseId: string) => {
     setCourses(prev => prev.map(c => {
@@ -302,8 +312,56 @@ export const App: React.FC = () => {
 
   const handleSelectTrack = useCallback((newTrackId: CohortTrackId) => {
     setCurrentTrackId(newTrackId);
-    setCourses(prev => switchTrackPreservingMarks(prev, newTrackId));
+    setCourses(prev => {
+      const switched = switchTrackPreservingMarks(prev, newTrackId);
+      return batchYear === '25' ? applyBatchYearToCourses(switched, '25') : switched;
+    });
+  }, [batchYear]);
+
+  const handleSelectBatch = useCallback((newBatch: BatchYear) => {
+    setBatchYear(newBatch);
+    setCourses(prev => applyBatchYearToCourses(prev, newBatch));
   }, []);
+
+  const handleSelectSemester = useCallback((newSem: SemesterId) => {
+    setCurrentSemester(newSem);
+    setFilterGroup('ALL');
+    setSearchQuery('');
+    const trackForSem = newSem === 5 ? currentTrackId : 'general';
+    setCourses(getCoursesForSemester(newSem, batchYear, trackForSem, false));
+  }, [batchYear, currentTrackId]);
+
+  const handleSwapCourse = useCallback((targetCourseId: string, replacement: CatalogSubject) => {
+    setCourses(prev => prev.map(c => {
+      if (c.id !== targetCourseId) return c;
+      return createCourseFromCatalog(replacement, batchYear, undefined, false);
+    }));
+  }, [batchYear]);
+
+  const handleAddDetectedCourses = useCallback((detectedList: DetectedUnloadedCourse[]) => {
+    if (detectedList.length === 0) return;
+
+    setCourses(prev => {
+      const existingCodes = new Set(prev.map(c => c.code.toUpperCase()));
+      const additions: Course[] = [];
+
+      for (const det of detectedList) {
+        if (existingCodes.has(det.formattedCode.toUpperCase())) continue;
+        const newCourse = createCourseFromCatalog(det.catalogSubject, batchYear, undefined, false);
+        const compScoreMap = new Map(det.parsedComponents.map(p => [p.componentId, p.extractedObtained]));
+
+        newCourse.components = newCourse.components.map(comp => {
+          const val = compScoreMap.get(comp.id);
+          return val !== undefined ? { ...comp, rawObtained: val } : comp;
+        });
+
+        additions.push(newCourse);
+        existingCodes.add(newCourse.code.toUpperCase());
+      }
+
+      return additions.length > 0 ? [...prev, ...additions] : prev;
+    });
+  }, [batchYear]);
 
   const handleAddCourse = useCallback((newCourse: Course) => {
     setCourses(prev => [...prev, newCourse]);
@@ -372,6 +430,10 @@ export const App: React.FC = () => {
         curveMode={curveMode}
         onCurveChange={setCurveMode}
         currentTrackId={currentTrackId}
+        batchYear={batchYear}
+        currentSemester={currentSemester}
+        onSelectBatch={handleSelectBatch}
+        onSelectSemester={handleSelectSemester}
         onOpenTrackModal={() => setIsTrackModalOpen(true)}
         onOpenAddCustomCourse={() => setIsAddCustomCourseOpen(true)}
         onOpenForecaster={() => setIsForecasterOpen(true)}
@@ -403,7 +465,7 @@ export const App: React.FC = () => {
                   </span>
                 </h3>
                 <p className="text-xs text-slate-300 mt-0.5">
-                  All your course marks, attendance credits, and external targets have landed in your Semester V Matrix.
+                  All your course marks, attendance credits, and external targets have landed in your {SEMESTER_METADATA[currentSemester].title} Matrix.
                 </p>
               </div>
             </div>
@@ -432,6 +494,8 @@ export const App: React.FC = () => {
         <MissionControlHeader
           calc={calculation}
           cgpaForecast={cgpaForecast}
+          currentSemester={currentSemester}
+          batchYear={batchYear}
           onOpenForecaster={() => setIsForecasterOpen(true)}
         />
 
@@ -446,23 +510,51 @@ export const App: React.FC = () => {
           onClaimAllAttendance={handleClaimAllAttendance}
         />
 
-        {/* Cohort Track Quick Bar & Add Subject */}
+        {/* Batch, Semester, Cohort Track Quick Bar & Add Subject */}
         <div className="mb-4 p-3 sm:p-3.5 rounded-2xl bg-obsidian-850/60 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex items-center justify-between sm:justify-start gap-2 flex-wrap">
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs text-slate-400 font-medium">Cohort:</span>
+            {/* Batch & Semester Switcher */}
+            <div className="flex items-center gap-1 bg-obsidian-900/90 border border-white/10 rounded-xl p-1">
               <button
                 type="button"
-                onClick={() => setIsTrackModalOpen(true)}
-                className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-cyan-950/70 hover:bg-cyan-900/70 border border-cyan-500/40 text-cyan-300 text-xs font-semibold shadow-[0_0_12px_rgba(6,182,212,0.2)] transition-all min-h-[34px]"
+                onClick={() => handleSelectBatch(batchYear === '24' ? '25' : '24')}
+                className="px-2 py-1 rounded-lg bg-indigo-950/70 hover:bg-indigo-900/70 text-indigo-300 border border-indigo-500/30 text-[11px] font-mono font-bold transition-colors"
+                title="Toggle Batch '24 / '25"
               >
-                <span>{COHORT_TRACKS_INFO.find(t => t.id === currentTrackId)?.icon || '🌐'}</span>
-                <span>{COHORT_TRACKS_INFO.find(t => t.id === currentTrackId)?.name || 'General CSE'}</span>
-                <span className="text-[10px] text-cyan-400 font-mono">(Switch)</span>
+                Batch &apos;{batchYear}
               </button>
+              <select
+                value={currentSemester}
+                onChange={(e) => handleSelectSemester(Number(e.target.value) as SemesterId)}
+                aria-label="Dashboard Semester Selector"
+                className="bg-transparent text-xs font-mono font-bold text-cyan-300 px-1.5 py-1 focus:outline-none cursor-pointer"
+              >
+                {([1, 2, 3, 4, 5, 6, 7, 8] as SemesterId[]).map((s) => (
+                  <option key={s} value={s} className="bg-obsidian-900 text-slate-100">
+                    {SEMESTER_METADATA[s].title}
+                  </option>
+                ))}
+              </select>
             </div>
+
+            {currentSemester === 5 && (
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-slate-400 font-medium hidden xs:inline">Cohort:</span>
+                <button
+                  type="button"
+                  onClick={() => setIsTrackModalOpen(true)}
+                  className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-cyan-950/70 hover:bg-cyan-900/70 border border-cyan-500/40 text-cyan-300 text-xs font-semibold shadow-[0_0_12px_rgba(6,182,212,0.2)] transition-all min-h-[34px]"
+                >
+                  <span>{COHORT_TRACKS_INFO.find(t => t.id === currentTrackId)?.icon || '🌐'}</span>
+                  <span>{COHORT_TRACKS_INFO.find(t => t.id === currentTrackId)?.name || 'General CSE'}</span>
+                  <span className="text-[10px] text-cyan-400 font-mono">(Switch)</span>
+                </button>
+              </div>
+            )}
             <span className="text-[11px] text-slate-400 hidden md:inline truncate max-w-sm">
-              • {COHORT_TRACKS_INFO.find(t => t.id === currentTrackId)?.electiveHighlight}
+              • {currentSemester === 5
+                ? COHORT_TRACKS_INFO.find(t => t.id === currentTrackId)?.electiveHighlight
+                : SEMESTER_METADATA[currentSemester].subtitle}
             </span>
           </div>
 
@@ -491,7 +583,7 @@ export const App: React.FC = () => {
               </div>
               <div>
                 <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-white flex items-center gap-2">
-                  <span>Semester V Course Matrix</span>
+                  <span>{SEMESTER_METADATA[currentSemester].title} Course Matrix</span>
                 </h2>
                 <div className="flex items-center gap-2 text-[11px] font-mono text-slate-400">
                   <span>{courses.filter(c => !c.isExcluded).length} of {courses.length} Contributing in SGPA</span>
@@ -607,6 +699,7 @@ export const App: React.FC = () => {
               onQuickPreset={handleQuickPreset}
               onInspect={(id) => setInspectCourseId(id)}
               onOpenEditCourse={(c) => setEditingCourse(c)}
+              onOpenSwapSubject={(c) => setSwapTargetCourse(c)}
               onConvertCourseMode={handleConvertCourseMode}
             />
           ))}
@@ -637,7 +730,7 @@ export const App: React.FC = () => {
               <span>Chandigarh University Weightage & SGPA Formula</span>
             </h4>
             <p className="text-xs text-slate-400 leading-relaxed max-w-2xl">
-              Internal marks scale using <code className="text-cyan-300 font-mono">Weighted_Score = (Raw_Obtained / Raw_Max) * Weightage</code>. In CSE Semester V, 4-credit courses drive over 70% of your SGPA weight. Keep external targets aligned with the live tick-marks on each course slider.
+              Internal marks scale using <code className="text-cyan-300 font-mono">Weighted_Score = (Raw_Obtained / Raw_Max) * Weightage</code>. In CSE {SEMESTER_METADATA[currentSemester].title}, high-credit courses drive the majority of your SGPA weight. Keep external targets aligned with the live tick-marks on each course slider.
             </p>
           </div>
 
@@ -693,6 +786,10 @@ export const App: React.FC = () => {
           totalGradedCredits={calculation.totalGradedCredits}
           curveMode={curveMode}
           currentTrackId={currentTrackId}
+          batchYear={batchYear}
+          currentSemester={currentSemester}
+          onSelectBatch={handleSelectBatch}
+          onSelectSemester={handleSelectSemester}
           onSelectTrack={handleSelectTrack}
           onOpenTrackModal={() => setIsTrackModalOpen(true)}
           onCurveChange={setCurveMode}
@@ -706,6 +803,7 @@ export const App: React.FC = () => {
           onToggleAttendance={handleToggleAttendance}
           onClaimAllAttendance={handleClaimAllAttendance}
           onOpenEditCourse={(c) => setEditingCourse(c)}
+          onOpenSwapSubject={(c) => setSwapTargetCourse(c)}
           onConvertCourseMode={handleConvertCourseMode}
           globalCutoffs={globalCutoffs}
           onSaveCustomCutoffs={handleSaveCustomCutoffs}
@@ -746,9 +844,11 @@ export const App: React.FC = () => {
       {isPasteModalOpen && (
         <CuimsSmartPasteModal
           courses={courses}
+          batchYear={batchYear}
           isOpen={isPasteModalOpen}
           onClose={() => setIsPasteModalOpen(false)}
           onApplyParsedMarks={handleApplyParsedMarks}
+          onAddDetectedCourses={handleAddDetectedCourses}
         />
       )}
 
@@ -803,6 +903,17 @@ export const App: React.FC = () => {
         onDeleteCourse={handleDeleteCourse}
       />
 
+      {/* Cross-Class Subject Swapper Modal */}
+      <SwapSubjectModal
+        isOpen={!!swapTargetCourse}
+        targetCourse={swapTargetCourse}
+        batchYear={batchYear}
+        currentSemester={currentSemester}
+        onClose={() => setSwapTargetCourse(null)}
+        onSwapCourse={handleSwapCourse}
+        onOpenAddCustomCourse={() => setIsAddCustomCourseOpen(true)}
+      />
+
       <CommandPalette
         isOpen={isCommandPaletteOpen}
         onClose={() => setIsCommandPaletteOpen(false)}
@@ -842,7 +953,7 @@ export const App: React.FC = () => {
       <FeedbackModal
         isOpen={isFeedbackOpen}
         onClose={() => setIsFeedbackOpen(false)}
-        defaultSection={COHORT_TRACKS_INFO.find(t => t.id === currentTrackId)?.name || 'CU CSE 5th Sem'}
+        defaultSection={`CU CSE ${SEMESTER_METADATA[currentSemester].title} • Batch '${batchYear}${currentSemester === 5 ? ` (${COHORT_TRACKS_INFO.find(t => t.id === currentTrackId)?.name || 'General CSE'})` : ''}`}
         globalHearts={globalHearts}
         onHeartsUpdated={(newTotal) => setGlobalHearts(newTotal)}
       />

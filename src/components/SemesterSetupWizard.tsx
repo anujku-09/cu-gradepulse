@@ -30,11 +30,13 @@ import {
   Target,
   ChevronDown,
   CheckCircle2,
-  Heart
+  Heart,
+  ArrowLeftRight
 } from 'lucide-react';
-import { Course, CourseResult, GradeLevel, CurveMode, GradeCutoffs, CohortTrackId, CourseType } from '../types';
+import { BatchYear, Course, CourseResult, GradeLevel, CurveMode, GradeCutoffs, CohortTrackId, CourseType, SemesterId } from '../types';
 import { GRADE_COLORS, GRADE_POINTS } from '../utils/gradeCalculations';
 import { COHORT_TRACKS_INFO } from '../data/courses';
+import { SEMESTER_METADATA, stripBatchPrefix } from '../data/cseCatalog';
 import { CourseRegexPasteBox } from './CourseRegexPasteBox';
 import { MicroTooltip } from './MicroTooltip';
 
@@ -47,6 +49,10 @@ interface SemesterSetupWizardProps {
   totalGradedCredits: number;
   curveMode: CurveMode;
   currentTrackId: CohortTrackId;
+  batchYear?: BatchYear;
+  currentSemester?: SemesterId;
+  onSelectBatch?: (batch: BatchYear) => void;
+  onSelectSemester?: (sem: SemesterId) => void;
   onSelectTrack: (trackId: CohortTrackId) => void;
   onOpenTrackModal: () => void;
   onCurveChange: (mode: CurveMode) => void;
@@ -60,6 +66,7 @@ interface SemesterSetupWizardProps {
   onToggleAttendance: (courseId: string, full: boolean) => void;
   onClaimAllAttendance: () => void;
   onOpenEditCourse?: (course: Course) => void;
+  onOpenSwapSubject?: (course: Course) => void;
   onConvertCourseMode?: (courseId: string, targetType: CourseType) => void;
   globalCutoffs?: GradeCutoffs;
   onSaveCustomCutoffs?: (courseId: string, cutoffs: GradeCutoffs | undefined) => void;
@@ -76,6 +83,10 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
   totalGradedCredits,
   curveMode,
   currentTrackId,
+  batchYear = '24',
+  currentSemester = 5,
+  onSelectBatch,
+  onSelectSemester,
   onSelectTrack,
   onOpenTrackModal,
   onCurveChange,
@@ -89,12 +100,14 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
   onToggleAttendance,
   onClaimAllAttendance,
   onOpenEditCourse,
+  onOpenSwapSubject,
   onConvertCourseMode,
   globalCutoffs,
   onSaveCustomCutoffs,
   onOpenFeedback,
   onComplete,
 }) => {
+  const semMeta = SEMESTER_METADATA[currentSemester];
   // Step 0: Cohort Section Setup
   // Step 1..totalCourseSteps: The Semester V Courses
   // Step totalCourseSteps + 1: Celebration / Summary Deck
@@ -113,36 +126,40 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
   // Ordered list of courses for the wizard:
   // Dynamically prioritizes core and specialization courses, including any custom added courses!
   const orderedCourses = useMemo(() => {
-    const priorityCodes = [
-      '24SMT-341', // Probability & Statistics (4.0 Cr)
-      '24CSH-301', // PBL in Java (3.0 Cr)
-      '24CSH-352', // Apple iOS App Dev (3.0 Cr)
-      '24CST-XXX', // Web Development Fundamentals (3.0 Cr)
-      '24CST-354', // ML Foundations (3.0 Cr)
-      '24CST-356', // Cloud Arch (3.0 Cr)
-      '24CST-358', // Network Security (3.0 Cr)
-      '24CST-360', // IoT Network Architecture (3.0 Cr)
-      'PE-2',      // Professional Elective-II (3.0 Cr)
-      'PE-3',      // Professional Elective-III (3.0 Cr)
-      'PE-5',      // Legacy Professional Elective (3.0 Cr)
-      'PE-5A',     // Dual NPTEL 1
-      'PE-5B',     // Dual NPTEL 2
-      '24CST-302', // Computer Networks (3.0 Cr)
-      '24CSP-353', // Apple Frameworks Lab (3.0 Cr)
-      '24CSP-355', // AI Lab (3.0 Cr)
-      '24CSP-357', // DevOps Lab (3.0 Cr)
-      '24CSP-359', // Cyber Lab (3.0 Cr)
-      '24CSP-305', // Competitive Coding-II (2.0 Cr)
-      '24CSP-304', // Full Stack Development - II (1.0 Cr)
-      '24TDP-311', // Soft Skills-III (2.0 Cr)
-      '24TDT-312', // Aptitude-III (2.0 Cr)
+    if (currentSemester !== 5) {
+      return courses;
+    }
+
+    const priorityBaseCodes = [
+      'SMT-341', // Probability & Statistics (4.0 Cr)
+      'CSH-301', // PBL in Java (3.0 Cr)
+      'CSH-352', // Apple iOS App Dev (3.0 Cr)
+      'CST-XXX', // Web Development Fundamentals (3.0 Cr)
+      'CST-354', // ML Foundations (3.0 Cr)
+      'CST-356', // Cloud Arch (3.0 Cr)
+      'CST-358', // Network Security (3.0 Cr)
+      'CST-360', // IoT Network Architecture (3.0 Cr)
+      'PE-2',    // Professional Elective-II (3.0 Cr)
+      'PE-3',    // Professional Elective-III (3.0 Cr)
+      'PE-5',    // Legacy Professional Elective (3.0 Cr)
+      'PE-5A',   // Dual NPTEL 1
+      'PE-5B',   // Dual NPTEL 2
+      'CST-302', // Computer Networks (3.0 Cr)
+      'CSP-353', // Apple Frameworks Lab (3.0 Cr)
+      'CSP-355', // AI Lab (3.0 Cr)
+      'CSP-357', // DevOps Lab (3.0 Cr)
+      'CSP-359', // Cyber Lab (3.0 Cr)
+      'CSP-305', // Competitive Coding-II (2.0 Cr)
+      'CSP-304', // Full Stack Development - II (1.0 Cr)
+      'TDP-311', // Soft Skills-III (2.0 Cr)
+      'TDT-312', // Aptitude-III (2.0 Cr)
     ];
 
     const result: Course[] = [];
     const addedIds = new Set<string>();
 
-    for (const code of priorityCodes) {
-      const match = courses.find(c => c.code.toUpperCase() === code && !addedIds.has(c.id));
+    for (const baseCode of priorityBaseCodes) {
+      const match = courses.find(c => stripBatchPrefix(c.code) === baseCode && !addedIds.has(c.id));
       if (match) {
         result.push(match);
         addedIds.add(match.id);
@@ -157,7 +174,7 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
     }
 
     return result;
-  }, [courses]);
+  }, [courses, currentSemester]);
 
   const totalCourseSteps = orderedCourses.length;
   const celebrationStep = totalCourseSteps + 1;
@@ -544,79 +561,166 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
             >
               <div className="absolute top-0 right-0 w-64 h-64 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
               
-              <div className="text-center space-y-1.5 mb-5 sm:mb-6">
+              <div className="text-center space-y-1.5 mb-4 sm:mb-5">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-cyan-950/80 text-cyan-300 border border-cyan-800/60">
                   <GraduationCap className="w-3.5 h-3.5" />
-                  CSE Semester V Setup
+                  BE CSE • Batch &apos;{batchYear} • Semester {semMeta.roman}
                 </span>
                 <h2 className="text-lg sm:text-2xl font-extrabold text-white tracking-tight">
-                  Configure Your 5th Sem Setup
+                  {currentSemester === 5 ? 'Configure Your 5th Sem Setup' : `Configure Semester ${semMeta.roman} Setup`}
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-400 max-w-lg mx-auto">
-                  Select your elective cohort track to auto-populate your subjects and evaluation schemes.
+                  {currentSemester === 5
+                    ? 'Select your batch, semester, or elective cohort track to auto-populate your subjects and evaluation schemes.'
+                    : `Loaded ${courses.length} ${semMeta.title} subjects (${semMeta.subtitle}). Swap cross-class subjects anytime.`}
                 </p>
               </div>
 
-              {/* CHOOSE YOUR COHORT / SPECIALIZATION SECTION */}
-              <div className="space-y-2.5 mb-6 text-left">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-                    <span>Select Your Elective Cohort Track:</span>
-                    <MicroTooltip content="Elective Cohort Track: Select your section's specialization (e.g. Set F Core, Set B Apple, Set D AI/ML, Set C IoT, Set E Industry). Your core marks are preserved when switching." />
-                  </span>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-800/60 font-semibold">
-                    Elective Sets
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
-                  {COHORT_TRACKS_INFO.map(track => {
-                    const isSelected = track.id === currentTrackId;
-                    return (
-                      <button
-                        key={track.id}
-                        type="button"
-                        onClick={() => onSelectTrack(track.id)}
-                        className={`p-2.5 sm:p-3 rounded-xl border text-left transition-all flex items-center gap-2.5 active:scale-95 touch-manipulation ${
-                          isSelected
-                            ? 'bg-gradient-to-r from-cyan-950/80 to-indigo-950/80 border-cyan-500 text-white shadow-[0_0_15px_rgba(6,182,212,0.25)] ring-1 ring-cyan-500/50'
-                            : 'bg-obsidian-900/80 hover:bg-obsidian-850 border-white/10 text-slate-300'
-                        }`}
-                      >
-                        <span className="text-lg sm:text-xl flex-shrink-0">{track.icon}</span>
-                        <div className="min-w-0 flex-1">
-                          <span className={`text-[11px] sm:text-xs font-bold block leading-tight truncate ${isSelected ? 'text-cyan-300' : 'text-slate-200'}`}>
-                            {track.name}
-                          </span>
-                          <span className="text-[9px] sm:text-[10px] text-slate-400 block truncate font-mono mt-0.5">
-                            {track.badge}
-                          </span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="p-2.5 sm:p-3 rounded-xl bg-obsidian-850/80 border border-white/10 text-[11px] text-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                
-                  {/* Electives Content */}
-                  <div className="flex items-start gap-1.5 min-w-0 flex-1">
-                    <span className="text-cyan-400 font-mono font-semibold flex-shrink-0">
-                      Electives:
+              {/* BATCH YEAR ('24 / '25) & SEMESTER (1–8) SELECTOR */}
+              {(onSelectBatch || onSelectSemester) && (
+                <div className="mb-5 p-3 rounded-xl bg-obsidian-900/90 border border-white/10 space-y-3 text-left">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-slate-300 uppercase tracking-wider font-mono">
+                      Batch &amp; Semester Curriculum
                     </span>
-                                
-                    <span className="text-slate-200 font-medium min-w-0 flex-1 whitespace-normal break-words leading-relaxed">
-                      {currentTrack.electiveHighlight}
+
+                    {onSelectBatch && (
+                      <div className="inline-flex items-center p-0.5 rounded-xl bg-obsidian-950 border border-white/10 self-start sm:self-auto">
+                        {(['24', '25'] as BatchYear[]).map((b) => {
+                          const active = batchYear === b;
+                          return (
+                            <button
+                              key={b}
+                              type="button"
+                              onClick={() => onSelectBatch(b)}
+                              className={`min-h-[38px] sm:min-h-[30px] px-3 py-1 rounded-lg text-xs font-mono font-bold transition-all touch-manipulation ${
+                                active
+                                  ? 'bg-gradient-to-r from-cyan-500/25 to-indigo-500/25 text-cyan-300 border border-cyan-500/50 shadow-[0_0_10px_rgba(6,182,212,0.2)]'
+                                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                              }`}
+                            >
+                              Batch &apos;{b}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  {onSelectSemester && (
+                    <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5">
+                      {([1, 2, 3, 4, 5, 6, 7, 8] as SemesterId[]).map((s) => {
+                        const active = currentSemester === s;
+                        const meta = SEMESTER_METADATA[s];
+                        return (
+                          <button
+                            key={s}
+                            type="button"
+                            onClick={() => onSelectSemester(s)}
+                            className={`min-h-[44px] sm:min-h-[40px] px-1.5 py-1.5 rounded-xl border text-center transition-all flex flex-col items-center justify-center touch-manipulation active:scale-95 ${
+                              active
+                                ? 'bg-cyan-950/80 border-cyan-400 text-cyan-300 shadow-[0_0_12px_rgba(6,182,212,0.25)] ring-1 ring-cyan-500/40'
+                                : 'bg-obsidian-850/70 border-white/10 text-slate-300 hover:border-white/25 hover:text-white'
+                            }`}
+                          >
+                            <span className="text-[11px] font-mono font-extrabold leading-tight">
+                              Sem {s}
+                            </span>
+                            <span className="text-[9px] font-mono text-slate-400 leading-tight mt-0.5">
+                              {meta.targetCredits} Cr
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* CHOOSE YOUR COHORT / SPECIALIZATION SECTION (Sem 5) OR CURRICULUM SUMMARY (Sem 1–4, 6–8) */}
+              {currentSemester === 5 ? (
+                <div className="space-y-2.5 mb-6 text-left">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                      <span>Select Your Elective Cohort Track:</span>
+                      <MicroTooltip content="Elective Cohort Track: Select your section's specialization (e.g. Set F Core, Set B Apple, Set D AI/ML, Set C IoT, Set E Industry). Your core marks are preserved when switching." />
+                    </span>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-800/60 font-semibold">
+                      Elective Sets
                     </span>
                   </div>
-                                
-                  {/* Core Marks Status */}
-                  <span className="text-[10px] text-emerald-400 font-medium flex-shrink-0 whitespace-nowrap">
-                    ✓ Core Marks Preserved
-                  </span>
-                                
+
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
+                    {COHORT_TRACKS_INFO.map(track => {
+                      const isSelected = track.id === currentTrackId;
+                      return (
+                        <button
+                          key={track.id}
+                          type="button"
+                          onClick={() => onSelectTrack(track.id)}
+                          className={`p-2.5 sm:p-3 rounded-xl border text-left transition-all flex items-center gap-2.5 active:scale-95 touch-manipulation ${
+                            isSelected
+                              ? 'bg-gradient-to-r from-cyan-950/80 to-indigo-950/80 border-cyan-500 text-white shadow-[0_0_15px_rgba(6,182,212,0.25)] ring-1 ring-cyan-500/50'
+                              : 'bg-obsidian-900/80 hover:bg-obsidian-850 border-white/10 text-slate-300'
+                          }`}
+                        >
+                          <span className="text-lg sm:text-xl flex-shrink-0">{track.icon}</span>
+                          <div className="min-w-0 flex-1">
+                            <span className={`text-[11px] sm:text-xs font-bold block leading-tight truncate ${isSelected ? 'text-cyan-300' : 'text-slate-200'}`}>
+                              {track.name}
+                            </span>
+                            <span className="text-[9px] sm:text-[10px] text-slate-400 block truncate font-mono mt-0.5">
+                              {track.badge}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="p-2.5 sm:p-3 rounded-xl bg-obsidian-850/80 border border-white/10 text-[11px] text-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="flex items-start gap-1.5 min-w-0 flex-1">
+                      <span className="text-cyan-400 font-mono font-semibold flex-shrink-0">
+                        Electives:
+                      </span>
+                      <span className="text-slate-200 font-medium min-w-0 flex-1 whitespace-normal break-words leading-relaxed">
+                        {currentTrack.electiveHighlight}
+                      </span>
+                    </div>
+                    <span className="text-[10px] text-emerald-400 font-medium flex-shrink-0 whitespace-nowrap">
+                      ✓ Core Marks Preserved
+                    </span>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div className="mb-6 p-3.5 rounded-xl bg-obsidian-850/80 border border-cyan-500/25 text-left space-y-2">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-xs font-bold text-cyan-300">
+                      {semMeta.title}: {semMeta.subtitle}
+                    </span>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-950/70 text-emerald-300 border border-emerald-500/30">
+                      {courses.length} Subjects • {courses.filter(c => !c.isExcluded).reduce((s, c) => s + c.credits, 0).toFixed(1)} Active Cr
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {courses.map(c => (
+                      <span
+                        key={c.id}
+                        className={`text-[10px] font-mono px-2 py-0.5 rounded border ${
+                          c.isExcluded
+                            ? 'bg-rose-950/30 text-rose-300/80 border-rose-500/25'
+                            : 'bg-obsidian-900 text-slate-300 border-white/10'
+                        }`}
+                      >
+                        {c.code} ({c.credits} Cr)
+                      </span>
+                    ))}
+                  </div>
+                  <p className="text-[11px] text-slate-400 leading-relaxed">
+                    Cross-class subject difference? Use the <strong className="text-cyan-300">Swap</strong> button on any card to replace it from the BE CSE catalog.
+                  </p>
+                </div>
+              )}
 
               {/* Action Button */}
               <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-white/10">
@@ -718,13 +822,24 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                         <button
                           type="button"
                           onClick={() => onOpenEditCourse(activeCourse)}
-                          className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-mono font-semibold text-cyan-300 bg-cyan-950/60 border border-cyan-500/40 active:scale-95 touch-manipulation"
+                          className="flex items-center gap-1 min-h-[38px] px-2.5 py-1 rounded-lg text-[10px] font-mono font-semibold text-cyan-300 bg-cyan-950/60 border border-cyan-500/40 active:scale-95 touch-manipulation"
                         >
                           <Sliders className="w-2.5 h-2.5 text-cyan-400" />
                           <span>Config</span>
                         </button>
                         <MicroTooltip content="Config Scheme: Customize course name, code, credits, evaluation scheme, or custom internal/external marks splits." />
                       </div>
+                    )}
+                    {onOpenSwapSubject && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenSwapSubject(activeCourse)}
+                        className="flex items-center justify-center gap-1 min-h-[44px] min-w-[44px] px-2.5 py-1 rounded-lg text-[10px] font-mono font-semibold text-cyan-300 bg-cyan-950/40 border border-cyan-500/30 active:scale-95 touch-manipulation"
+                        title="Swap cross-class subject"
+                      >
+                        <ArrowLeftRight className="w-3 h-3 text-cyan-400" />
+                        <span>Swap</span>
+                      </button>
                     )}
                     {onConvertCourseMode && (
                       <div className="inline-flex items-center gap-0.5">
@@ -814,6 +929,32 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                         </button>
                         <MicroTooltip content="Config Scheme: Customize course name, code, credits, evaluation scheme, or custom internal/external marks splits." />
                       </div>
+                    )}
+
+                    {/* Swap Cross-Class Subject Button */}
+                    {onOpenSwapSubject && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenSwapSubject(activeCourse)}
+                        title="Swap this slot with another CSE subject across semesters or batches"
+                        className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold text-cyan-300 hover:text-white bg-cyan-950/40 hover:bg-cyan-900/50 border border-cyan-500/30 transition-colors"
+                      >
+                        <ArrowLeftRight className="w-2.5 h-2.5 text-cyan-400" />
+                        <span>Swap</span>
+                      </button>
+                    )}
+
+                    {/* Swap Cross-Class Subject Button */}
+                    {onOpenSwapSubject && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenSwapSubject(activeCourse)}
+                        title="Swap this slot with another CSE subject across semesters or batches"
+                        className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold text-cyan-300 hover:text-white bg-cyan-950/40 hover:bg-cyan-900/50 border border-cyan-500/30 transition-colors"
+                      >
+                        <ArrowLeftRight className="w-2.5 h-2.5 text-cyan-400" />
+                        <span>Swap</span>
+                      </button>
                     )}
 
                     {/* 1-Click Evaluation Mode Swapper */}
@@ -1458,17 +1599,17 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                   <Award className="w-8 h-8" />
                 </div>
                 <h2 className="text-xl sm:text-3xl font-extrabold text-white tracking-tight">
-                  Your Semester V Flight Plan is Ready!
+                  Your Semester {semMeta.roman} Flight Plan is Ready!
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-400 max-w-md mx-auto">
-                  All {totalCourseSteps} subjects for {currentTrack.name} are calibrated with your marks and targets.
+                  All {totalCourseSteps} subjects for {currentSemester === 5 ? currentTrack.name : `${semMeta.title} (Batch '${batchYear})`} are calibrated with your marks and targets.
                 </p>
               </div>
 
               {/* Giant SGPA Hero Card */}
               <div className="p-4 sm:p-6 rounded-2xl bg-gradient-to-br from-obsidian-900 via-obsidian-850 to-cyan-950/40 border border-cyan-500/30 shadow-[0_0_30px_rgba(6,182,212,0.2)] mb-6">
                 <span className="text-xs font-mono uppercase tracking-widest text-slate-400 block mb-1">
-                  Projected 5th Semester SGPA
+                  Projected Semester {semMeta.roman} SGPA
                 </span>
                 <div className="text-5xl sm:text-7xl font-extrabold font-mono text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-emerald-400 to-indigo-300">
                   {liveSgpa > 0 ? liveSgpa.toFixed(2) : '0.00'}

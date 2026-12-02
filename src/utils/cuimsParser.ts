@@ -1,4 +1,11 @@
-import { Course, AssessmentComponent } from '../types';
+import { BatchYear, Course, AssessmentComponent } from '../types';
+import {
+  CatalogSubject,
+  createCourseFromCatalog,
+  findCatalogSubjectByLine,
+  formatCourseCode,
+  toYearAgnosticKey,
+} from '../data/cseCatalog';
 
 export interface ParsedItem {
   courseId: string;
@@ -12,6 +19,19 @@ export interface ParsedItem {
   confidence: number;
 }
 
+export interface DetectedUnloadedCourse {
+  catalogSubject: CatalogSubject;
+  formattedCode: string;
+  matchedHeader: string;
+  parsedComponents: {
+    componentId: string;
+    componentName: string;
+    rawMax: number;
+    extractedObtained: number;
+    confidence: number;
+  }[];
+}
+
 export interface ParseResult {
   items: ParsedItem[];
   unmatchedLines: string[];
@@ -21,7 +41,10 @@ export interface ParseResult {
     courseName: string;
     matchedCount: number;
   }[];
+  detectedUnloadedCourses: DetectedUnloadedCourse[];
 }
+
+const COURSE_CODE_REGEX = /(?:\b(?:24|25)?[a-z]{2,3}[-_]?(?:\d{3}|[234]xx|xxx)\b|\b(?:pe|oe|gp)[-_]?[a-z0-9]+\b)/i;
 
 /**
  * Robust matcher that checks if a line corresponds to an assessment component.
@@ -163,12 +186,77 @@ function parseScoreFromText(text: string, rawMax: number): { obtained: number; m
   return null;
 }
 
-export function parseCuimsText(rawText: string, courses: Course[]): ParseResult {
+function findLoadedCourseByLine(line: string, courses: Course[], codeStr?: string): Course | undefined {
+  if (codeStr) {
+    const cleanCode = codeStr.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const exact = courses.find(c => c.code.toLowerCase().replace(/[^a-z0-9]/g, '') === cleanCode);
+    if (exact) return exact;
+
+    const agnosticKey = toYearAgnosticKey(codeStr);
+    const agnostic = courses.find(c => toYearAgnosticKey(c.code) === agnosticKey);
+    if (agnostic) return agnostic;
+  }
+
+  // Title-based matching only on header-like lines (no numbers)
+  const hasMarksOnLine = line.match(/\d+(?:\.\d+)?/g);
+  if (!hasMarksOnLine || hasMarksOnLine.length === 0) {
+    const lineClean = line.toLowerCase();
+    for (const c of courses) {
+      const cNameClean = c.name.toLowerCase();
+      const baseCode = toYearAgnosticKey(c.code);
+      if (
+        lineClean.includes(cNameClean) ||
+        (baseCode === 'cst302' && lineClean.includes('computer networks')) ||
+        (baseCode === 'smt341' && lineClean.includes('probability')) ||
+        (baseCode === 'csh301' && lineClean.includes('project based learning in java')) ||
+        (baseCode === 'csp305' && lineClean.includes('competitive coding')) ||
+        (baseCode === 'csp304' && lineClean.includes('full stack')) ||
+        (baseCode === 'cstxxx' && lineClean.includes('web dev / data mining / others')) ||
+        (baseCode === 'csh352' && (lineClean.includes('ios') || lineClean.includes('swift') || lineClean.includes('apple'))) ||
+        (baseCode === 'csp353' && (lineClean.includes('apple') || lineClean.includes('frameworks') || lineClean.includes('swift lab'))) ||
+        (baseCode === 'cst354' && lineClean.includes('machine learning')) ||
+        (baseCode === 'csp355' && (lineClean.includes('artificial intelligence') || lineClean.includes('ai lab'))) ||
+        (baseCode === 'cst356' && lineClean.includes('cloud')) ||
+        (baseCode === 'csp357' && lineClean.includes('devops')) ||
+        (baseCode === 'cst358' && (lineClean.includes('network security') || lineClean.includes('cryptography'))) ||
+        (baseCode === 'csp359' && lineClean.includes('cyber')) ||
+        (baseCode === 'cst360' && lineClean.includes('iot')) ||
+        (baseCode === 'csp361' && (lineClean.includes('microcontroller') || lineClean.includes('sensors'))) ||
+        (c.code === 'PE-3' && (lineClean.includes('kpit') || lineClean.includes('virtusa') || lineClean.includes('salesforce') || lineClean.includes('sap') || lineClean.includes('servicenow') || lineClean.includes('tech mahindra') || lineClean.includes('ibm') || lineClean.includes('mlops'))) ||
+        (baseCode === 'tdp311' && lineClean.includes('soft skills')) ||
+        (baseCode === 'tdt312' && lineClean.includes('aptitude'))
+      ) {
+        return c;
+      }
+    }
+  }
+
+  return undefined;
+}
+
+export function parseCuimsText(
+  rawText: string,
+  courses: Course[],
+  batchYear: BatchYear = '24'
+): ParseResult {
   const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   const items: ParsedItem[] = [];
   const unmatchedLines: string[] = [];
 
+  // Track unloaded courses recognized from MASTER_CSE_CATALOG (for cross-class swapping discovery)
+  const unloadedMap = new Map<
+    string,
+    {
+      catalogSubject: CatalogSubject;
+      formattedCode: string;
+      matchedHeader: string;
+      mockCourse: Course;
+      parsedComponents: DetectedUnloadedCourse['parsedComponents'];
+    }
+  >();
+
   let currentCourse: Course | null = courses.length === 1 ? courses[0] : null;
+  let currentUnloadedKey: string | null = null;
 
   for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
     const line = lines[lineIndex];
@@ -178,76 +266,85 @@ export function parseCuimsText(rawText: string, courses: Course[]): ParseResult 
       continue;
     }
 
-    // 2. Check if line contains a course code or course name header
-    // Extended code match: e.g. 24CST-302, 24CSH-301, 24CSP-305, 24SMT-341, 24CSH-352, 24CSP-353, 24CST-360, 24CSP-361, PE-3, PE-2, PE-5
-    const codeMatch = line.match(/(24[a-z]{3}[-_]?\d{3}|pe[-_]?[a-z0-9]+)/i);
-    if (codeMatch) {
-      const cleanCode = codeMatch[0].toLowerCase().replace(/[^a-z0-9]/g, '');
-      const found = courses.find(c => c.code.toLowerCase().replace(/[^a-z0-9]/g, '') === cleanCode);
-      if (found) {
-        currentCourse = found;
-        // If this line ONLY has the course header and no assessment name, move to next line
+    // 2. Check if line contains a year-agnostic course code or course name header
+    const codeMatch = line.match(COURSE_CODE_REGEX);
+    const loadedMatch = findLoadedCourseByLine(line, courses, codeMatch?.[0]);
+
+    if (loadedMatch) {
+      currentCourse = loadedMatch;
+      currentUnloadedKey = null;
+      // If this line ONLY has the course header and no assessment name, move to next line
+      if (!line.match(/\b(mst|quiz|experiment|assignment|surprise|attendance|mid-term|test|worksheet|eval|viva|milestone|project)\b/i)) {
+        continue;
+      }
+    } else if (courses.length > 1) {
+      // Check MASTER_CSE_CATALOG for unloaded swapped subjects
+      const catMatch = findCatalogSubjectByLine(line);
+      if (catMatch) {
+        const mockId = `unloaded-${catMatch.id}`;
+        if (!unloadedMap.has(catMatch.id)) {
+          const mockCourse = createCourseFromCatalog(catMatch, batchYear, mockId, false);
+          unloadedMap.set(catMatch.id, {
+            catalogSubject: catMatch,
+            formattedCode: formatCourseCode(catMatch.baseCode, batchYear),
+            matchedHeader: codeMatch?.[0] || catMatch.name,
+            mockCourse,
+            parsedComponents: [],
+          });
+        }
+        currentCourse = null;
+        currentUnloadedKey = catMatch.id;
+
         if (!line.match(/\b(mst|quiz|experiment|assignment|surprise|attendance|mid-term|test|worksheet|eval|viva|milestone|project)\b/i)) {
           continue;
         }
       }
-    } else {
-      // Check full course titles only on lines that look like headers (no marks columns)
-      const hasMarksOnLine = line.match(/\d+(?:\.\d+)?/g);
-      if (!hasMarksOnLine || hasMarksOnLine.length === 0) {
-        for (const c of courses) {
-          const cNameClean = c.name.toLowerCase();
-          const lineClean = line.toLowerCase();
-          if (lineClean.includes(cNameClean) || 
-              (c.code === '24CST-302' && lineClean.includes('computer networks')) ||
-              (c.code === '24SMT-341' && lineClean.includes('probability')) ||
-              (c.code === '24CSH-301' && lineClean.includes('project based learning in java')) ||
-              (c.code === '24CSP-305' && lineClean.includes('competitive coding')) ||
-              (c.code === '24CSP-304' && lineClean.includes('full stack')) ||
-              (c.code === '24CST-XXX' && lineClean.includes('web dev / data mining / others')) ||
-              (c.code === '24CSH-352' && (lineClean.includes('ios') || lineClean.includes('swift') || lineClean.includes('apple'))) ||
-              (c.code === '24CSP-353' && (lineClean.includes('apple') || lineClean.includes('frameworks') || lineClean.includes('swift lab'))) ||
-              (c.code === '24CST-354' && lineClean.includes('machine learning')) ||
-              (c.code === '24CSP-355' && (lineClean.includes('artificial intelligence') || lineClean.includes('ai lab'))) ||
-              (c.code === '24CST-356' && lineClean.includes('cloud')) ||
-              (c.code === '24CSP-357' && lineClean.includes('devops')) ||
-              (c.code === '24CST-358' && (lineClean.includes('network security') || lineClean.includes('cryptography'))) ||
-              (c.code === '24CSP-359' && lineClean.includes('cyber')) ||
-              (c.code === '24CST-360' && lineClean.includes('iot')) ||
-              (c.code === '24CSP-361' && (lineClean.includes('microcontroller') || lineClean.includes('sensors'))) ||
-              (c.code === 'PE-3' && (lineClean.includes('kpit') || lineClean.includes('virtusa') || lineClean.includes('salesforce') || lineClean.includes('sap') || lineClean.includes('servicenow') || lineClean.includes('tech mahindra') || lineClean.includes('ibm') || lineClean.includes('mlops'))) ||
-              (c.code === '24TDP-311' && lineClean.includes('soft skills')) ||
-              (c.code === '24TDT-312' && lineClean.includes('aptitude'))) {
-            currentCourse = c;
-            break;
-          }
-        }
-      }
     }
 
-    // 3. Find matching component in target courses
-    const searchCourses = currentCourse ? [currentCourse] : courses;
-    let matchedComponent: { course: Course; component: AssessmentComponent; matchedLabel: string } | null = null;
+    // 3. Find matching component in target courses (either loaded or active unloaded catalog mock)
+    const activeUnloadedEntry = currentUnloadedKey ? unloadedMap.get(currentUnloadedKey) || null : null;
+    const searchCourses = activeUnloadedEntry
+      ? [activeUnloadedEntry.mockCourse]
+      : currentCourse
+      ? [currentCourse]
+      : courses;
+
+    let matchedComponent: {
+      course: Course;
+      component: AssessmentComponent;
+      matchedLabel: string;
+      isUnloaded: boolean;
+    } | null = null;
 
     for (const c of searchCourses) {
       for (const comp of c.components) {
         const m = matchComponentInLine(line, comp);
         if (m) {
-          matchedComponent = { course: c, component: comp, matchedLabel: m[0] };
+          matchedComponent = {
+            course: c,
+            component: comp,
+            matchedLabel: m[0],
+            isUnloaded: !!activeUnloadedEntry,
+          };
           break;
         }
       }
       if (matchedComponent) break;
     }
 
-    // Fallback: If currentCourse was set but the component wasn't in it, search other courses
-    if (!matchedComponent && currentCourse && courses.length > 1) {
+    // Fallback: If currentCourse was set but the component wasn't in it, search other loaded courses
+    if (!matchedComponent && !activeUnloadedEntry && currentCourse && courses.length > 1) {
       for (const c of courses) {
         if (c.id === currentCourse.id) continue;
         for (const comp of c.components) {
           const m = matchComponentInLine(line, comp);
           if (m) {
-            matchedComponent = { course: c, component: comp, matchedLabel: m[0] };
+            matchedComponent = {
+              course: c,
+              component: comp,
+              matchedLabel: m[0],
+              isUnloaded: false,
+            };
             currentCourse = c;
             break;
           }
@@ -263,8 +360,8 @@ export function parseCuimsText(rawText: string, courses: Course[]): ParseResult 
       continue;
     }
 
-    const { course: matchedCourse, component, matchedLabel } = matchedComponent;
-    if (!currentCourse) {
+    const { course: matchedCourse, component, matchedLabel, isUnloaded } = matchedComponent;
+    if (!currentCourse && !isUnloaded) {
       currentCourse = matchedCourse;
     }
 
@@ -278,6 +375,9 @@ export function parseCuimsText(rawText: string, courses: Course[]): ParseResult 
       scoreFound = parseScoreFromText(textAfterLabel, component.rawMax);
     }
 
+    // Lookahead courses pool for boundary checking
+    const boundaryCourses = activeUnloadedEntry ? [...courses, activeUnloadedEntry.mockCourse] : courses;
+
     // If no score on the same line, lookahead to subsequent lines (mobile multi-line format)
     if (!scoreFound) {
       for (let peek = lineIndex + 1; peek < Math.min(lines.length, lineIndex + 5); peek++) {
@@ -289,13 +389,13 @@ export function parseCuimsText(rawText: string, courses: Course[]): ParseResult 
         }
 
         // Stop lookahead if next line is a course header
-        if (/(24[a-z]{3}[-_]?\d{3}|pe[-_]?[a-z0-9]+)/i.test(peekLine)) {
+        if (COURSE_CODE_REGEX.test(peekLine)) {
           break;
         }
 
         // Stop lookahead if next line starts another assessment component
         let isAnotherComp = false;
-        for (const c of courses) {
+        for (const c of boundaryCourses) {
           for (const comp of c.components) {
             if (matchComponentInLine(peekLine, comp)) {
               isAnotherComp = true;
@@ -348,7 +448,7 @@ export function parseCuimsText(rawText: string, courses: Course[]): ParseResult 
           if (nextPeek < lines.length) {
             const nextLine = lines[nextPeek];
             let nextIsComp = false;
-            for (const c of courses) {
+            for (const c of boundaryCourses) {
               for (const comp of c.components) {
                 if (matchComponentInLine(nextLine, comp)) {
                   nextIsComp = true;
@@ -358,7 +458,7 @@ export function parseCuimsText(rawText: string, courses: Course[]): ParseResult 
               if (nextIsComp) break;
             }
 
-            if (!nextIsComp && !/(24[a-z]{3}[-_]?\d{3}|pe[-_]?[a-z0-9]+)/i.test(nextLine)) {
+            if (!nextIsComp && !COURSE_CODE_REGEX.test(nextLine)) {
               const nextNums = nextLine.match(/\d+(?:\.\d+)?/g);
               if (nextNums && nextNums.length === 1) {
                 const n1 = parseFloat(nums[0]);
@@ -404,6 +504,26 @@ export function parseCuimsText(rawText: string, courses: Course[]): ParseResult 
     lineIndex = consumedUntilIndex;
 
     const validObtained = Math.min(component.rawMax, Math.max(0, scoreFound.obtained));
+    const confidence = scoreFound.maxFound === component.rawMax ? 1.0 : 0.95;
+
+    if (isUnloaded && activeUnloadedEntry) {
+      const existingCompIdx = activeUnloadedEntry.parsedComponents.findIndex(
+        p => p.componentId === component.id
+      );
+      const unloadedComp = {
+        componentId: component.id,
+        componentName: component.name,
+        rawMax: component.rawMax,
+        extractedObtained: validObtained,
+        confidence,
+      };
+      if (existingCompIdx >= 0) {
+        activeUnloadedEntry.parsedComponents[existingCompIdx] = unloadedComp;
+      } else {
+        activeUnloadedEntry.parsedComponents.push(unloadedComp);
+      }
+      continue;
+    }
 
     const parsedItem: ParsedItem = {
       courseId: matchedCourse.id,
@@ -414,7 +534,7 @@ export function parseCuimsText(rawText: string, courses: Course[]): ParseResult 
       rawMax: component.rawMax,
       extractedObtained: validObtained,
       previousObtained: component.rawObtained,
-      confidence: scoreFound.maxFound === component.rawMax ? 1.0 : 0.95
+      confidence,
     };
 
     const existingIndex = items.findIndex(i => i.courseId === matchedCourse.id && i.componentId === component.id);
@@ -432,9 +552,19 @@ export function parseCuimsText(rawText: string, courses: Course[]): ParseResult 
     matchedCount: items.filter(i => i.courseId === c.id).length
   })).filter(c => c.matchedCount > 0);
 
+  const detectedUnloadedCourses: DetectedUnloadedCourse[] = Array.from(unloadedMap.values())
+    .filter(entry => entry.parsedComponents.length > 0 || entry.matchedHeader.length > 0)
+    .map(entry => ({
+      catalogSubject: entry.catalogSubject,
+      formattedCode: entry.formattedCode,
+      matchedHeader: entry.matchedHeader,
+      parsedComponents: entry.parsedComponents,
+    }));
+
   return {
     items,
     unmatchedLines,
-    courseSummary
+    courseSummary,
+    detectedUnloadedCourses,
   };
 }

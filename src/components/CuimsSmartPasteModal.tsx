@@ -7,17 +7,20 @@ import {
   Sparkles, 
   FileText, 
   ArrowRight,
-  Database
+  Database,
+  PlusCircle
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { Course } from '../types';
-import { parseCuimsText, ParseResult } from '../utils/cuimsParser';
+import { BatchYear, Course } from '../types';
+import { DetectedUnloadedCourse, parseCuimsText, ParseResult } from '../utils/cuimsParser';
 
 interface CuimsSmartPasteModalProps {
   courses: Course[];
+  batchYear?: BatchYear;
   isOpen: boolean;
   onClose: () => void;
   onApplyParsedMarks: (updates: { courseId: string; componentId: string; rawObtained: number }[]) => void;
+  onAddDetectedCourses?: (detected: DetectedUnloadedCourse[]) => void;
 }
 
 const SAMPLE_CUIMS_TEXT = `Computer Networks (24CST-302)
@@ -47,18 +50,23 @@ Mid-Term Test    15    14.5`;
 
 export const CuimsSmartPasteModal: React.FC<CuimsSmartPasteModalProps> = ({
   courses,
+  batchYear = '24',
   isOpen,
   onClose,
   onApplyParsedMarks,
+  onAddDetectedCourses,
 }) => {
   if (!isOpen) return null;
 
   const [rawText, setRawText] = useState<string>('');
+  const [addedDetectedIds, setAddedDetectedIds] = useState<Set<string>>(new Set());
 
   const parseResult: ParseResult = useMemo(() => {
-    if (!rawText.trim()) return { items: [], unmatchedLines: [], courseSummary: [] };
-    return parseCuimsText(rawText, courses);
-  }, [rawText, courses]);
+    if (!rawText.trim()) {
+      return { items: [], unmatchedLines: [], courseSummary: [], detectedUnloadedCourses: [] };
+    }
+    return parseCuimsText(rawText, courses, batchYear);
+  }, [rawText, courses, batchYear]);
 
   const handleApply = () => {
     if (parseResult.items.length === 0) return;
@@ -82,9 +90,28 @@ export const CuimsSmartPasteModal: React.FC<CuimsSmartPasteModalProps> = ({
     onClose();
   };
 
+  const handleAddAndAutoFillDetected = () => {
+    if (!onAddDetectedCourses || parseResult.detectedUnloadedCourses.length === 0) return;
+    onAddDetectedCourses(parseResult.detectedUnloadedCourses);
+    const nextAdded = new Set(addedDetectedIds);
+    parseResult.detectedUnloadedCourses.forEach(d => nextAdded.add(d.catalogSubject.id));
+    setAddedDetectedIds(nextAdded);
+    try {
+      confetti({
+        particleCount: 45,
+        spread: 55,
+        origin: { y: 0.6 }
+      });
+    } catch (e) {}
+  };
+
   const handleLoadSample = () => {
     setRawText(SAMPLE_CUIMS_TEXT);
   };
+
+  const pendingDetected = parseResult.detectedUnloadedCourses.filter(
+    d => !addedDetectedIds.has(d.catalogSubject.id)
+  );
 
   return (
     <div className="fixed inset-0 z-[70] overflow-y-auto bg-obsidian-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-fadeIn">
@@ -114,7 +141,7 @@ export const CuimsSmartPasteModal: React.FC<CuimsSmartPasteModalProps> = ({
 
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 text-slate-400 hover:text-white transition-colors touch-manipulation flex-shrink-0"
+            className="p-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 text-slate-400 hover:text-white transition-colors touch-manipulation flex-shrink-0 min-w-[40px] min-h-[40px] flex items-center justify-center"
             title="Close parser"
           >
             <X className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -122,7 +149,7 @@ export const CuimsSmartPasteModal: React.FC<CuimsSmartPasteModalProps> = ({
         </div>
 
         {/* Text Input Area */}
-        <div className="my-4 space-y-2">
+        <div className="my-3.5 space-y-2 flex-shrink-0">
           <div className="flex items-center justify-between">
             <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
               <FileText className="w-3.5 h-3.5 text-cyan-400" />
@@ -137,68 +164,132 @@ export const CuimsSmartPasteModal: React.FC<CuimsSmartPasteModalProps> = ({
           </div>
 
           <textarea
-            rows={6}
+            rows={5}
             value={rawText}
-            onChange={(e) => setRawText(e.target.value)}
-            placeholder="Paste text directly from CUIMS assessment tables or mobile copies here (e.g., 'Experiment 1  28 / 30', 'Practical MST \n 8.5/10', 'MST-1 Hybrid \n 16/20')..."
+            onChange={(e) => {
+              setRawText(e.target.value);
+              setAddedDetectedIds(new Set());
+            }}
+            placeholder="Paste text directly from CUIMS assessment tables or mobile copies here (e.g., 'Experiment 1  28 / 30', 'Practical MST \n 8.5/10', '24CST-205 Operating System')..."
             className="w-full p-3 rounded-xl bg-obsidian-850 border border-white/10 text-xs font-mono text-slate-200 focus:outline-none focus:border-cyan-500 transition-all placeholder:text-slate-600"
           />
         </div>
 
-        {/* Parsing Results Preview */}
-        {parseResult.items.length > 0 && (
-          <div className="space-y-3 mb-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-300 uppercase tracking-wider font-mono">
-                Matched Components ({parseResult.items.length} items across {parseResult.courseSummary.length} courses):
-              </span>
-              <span className="text-xs font-mono text-emerald-400 flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5" /> High Confidence
-              </span>
-            </div>
-
-            <div className="space-y-1.5 max-h-[220px] overflow-y-auto pr-1">
-              {parseResult.items.map((item, idx) => (
-                <div
-                  key={`${item.courseId}-${item.componentId}-${idx}`}
-                  className="p-2.5 rounded-lg bg-obsidian-850/60 border border-white/5 flex items-center justify-between text-xs"
-                >
+        {/* Scrollable Results Container */}
+        <div className="overflow-y-auto space-y-3 mb-3 pr-0.5">
+          {/* Swapped / Unloaded Catalog Subject Auto-Discovery Banner */}
+          {pendingDetected.length > 0 && onAddDetectedCourses && (
+            <div className="p-3.5 rounded-xl bg-gradient-to-r from-indigo-950/75 via-cyan-950/60 to-obsidian-850 border border-cyan-500/40 shadow-[0_0_20px_rgba(6,182,212,0.18)] space-y-2.5 animate-fadeIn">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-start gap-2 min-w-0">
+                  <Database className="w-4 h-4 text-cyan-400 flex-shrink-0 mt-0.5" />
                   <div className="min-w-0">
-                    <span className="font-mono text-[10px] text-cyan-400 font-semibold mr-1.5">
-                      [{item.courseCode}]
-                    </span>
-                    <span className="text-slate-200 font-medium">
-                      {item.componentName}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-2 font-mono flex-shrink-0">
-                    <span className="text-slate-500 line-through text-[11px]">
-                      {item.previousObtained}
-                    </span>
-                    <ArrowRight className="w-3 h-3 text-slate-500" />
-                    <span className="text-emerald-400 font-bold">
-                      {item.extractedObtained} / {item.rawMax}
-                    </span>
+                    <h4 className="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5 flex-wrap">
+                      <span>Swapped / Cross-Class Subject Detected</span>
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                        +{pendingDetected.length} Found
+                      </span>
+                    </h4>
+                    <p className="text-[11px] text-slate-300 mt-0.5">
+                      These subjects from the CU CSE catalog aren&apos;t in your current matrix yet:
+                    </p>
                   </div>
                 </div>
-              ))}
-            </div>
-          </div>
-        )}
+              </div>
 
-        {rawText.trim() && parseResult.items.length === 0 && (
-          <div className="p-3.5 rounded-xl bg-amber-950/30 border border-amber-500/30 text-xs text-amber-300 flex items-center gap-2 mb-4">
-            <AlertCircle className="w-4 h-4 flex-shrink-0" />
-            <span>Could not extract matching components. Ensure the text contains assessment names like "Experiment 1", "MST-1", "Assignment" and marks numbers.</span>
-          </div>
-        )}
+              <div className="space-y-1.5">
+                {pendingDetected.map((det) => (
+                  <div
+                    key={det.catalogSubject.id}
+                    className="p-2 rounded-lg bg-obsidian-950/70 border border-white/10 flex items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <span className="font-mono text-[11px] font-bold text-cyan-300 mr-1.5">
+                        {det.formattedCode}
+                      </span>
+                      <span className="text-slate-100 font-semibold truncate">
+                        {det.catalogSubject.name}
+                      </span>
+                      <span className="text-[10px] font-mono text-slate-400 block">
+                        {det.catalogSubject.credits.toFixed(1)} Cr • {det.catalogSubject.defaultType}
+                      </span>
+                    </div>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-500/30 flex-shrink-0">
+                      {det.parsedComponents.length} marks ready
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleAddAndAutoFillDetected}
+                className="w-full min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-[0_0_16px_rgba(6,182,212,0.3)] transition-all touch-manipulation"
+              >
+                <PlusCircle className="w-4 h-4" />
+                <span>Add Subject(s) &amp; Auto-Fill Marks in 1 Click</span>
+              </button>
+            </div>
+          )}
+
+          {/* Parsing Results Preview */}
+          {parseResult.items.length > 0 && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-300 uppercase tracking-wider font-mono">
+                  Matched Components ({parseResult.items.length} items across {parseResult.courseSummary.length} courses):
+                </span>
+                <span className="text-xs font-mono text-emerald-400 flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5" /> High Confidence
+                </span>
+              </div>
+
+              <div className="space-y-1.5 max-h-[200px] overflow-y-auto pr-1">
+                {parseResult.items.map((item, idx) => (
+                  <div
+                    key={`${item.courseId}-${item.componentId}-${idx}`}
+                    className="p-2.5 rounded-lg bg-obsidian-850/60 border border-white/5 flex items-center justify-between text-xs"
+                  >
+                    <div className="min-w-0">
+                      <span className="font-mono text-[10px] text-cyan-400 font-semibold mr-1.5">
+                        [{item.courseCode}]
+                      </span>
+                      <span className="text-slate-200 font-medium">
+                        {item.componentName}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2 font-mono flex-shrink-0">
+                      <span className="text-slate-500 line-through text-[11px]">
+                        {item.previousObtained}
+                      </span>
+                      <ArrowRight className="w-3 h-3 text-slate-500" />
+                      <span className="text-emerald-400 font-bold">
+                        {item.extractedObtained} / {item.rawMax}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {rawText.trim() && parseResult.items.length === 0 && pendingDetected.length === 0 && (
+            <div className="p-3.5 rounded-xl bg-amber-950/30 border border-amber-500/30 text-xs text-amber-300 flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              <span>Could not extract matching components. Ensure the text contains assessment names like &quot;Experiment 1&quot;, &quot;MST-1&quot;, &quot;Assignment&quot; and marks numbers.</span>
+            </div>
+          )}
+        </div>
 
         {/* Footer Actions (Responsive: wraps on mobile) */}
-        <div className="pt-3 sm:pt-4 border-t border-white/10 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+        <div className="pt-3 sm:pt-4 border-t border-white/10 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5 flex-shrink-0">
           <button
-            onClick={() => setRawText('')}
-            className="px-3 py-2 sm:py-1.5 rounded-lg bg-obsidian-850 hover:bg-obsidian-800 text-slate-400 text-xs font-medium border border-white/10 transition-colors text-center touch-manipulation"
+            onClick={() => {
+              setRawText('');
+              setAddedDetectedIds(new Set());
+            }}
+            className="min-h-[44px] sm:min-h-[36px] px-3 py-2 sm:py-1.5 rounded-lg bg-obsidian-850 hover:bg-obsidian-800 text-slate-400 text-xs font-medium border border-white/10 transition-colors text-center touch-manipulation"
           >
             Clear Text
           </button>
@@ -206,15 +297,15 @@ export const CuimsSmartPasteModal: React.FC<CuimsSmartPasteModalProps> = ({
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
             <button
               onClick={onClose}
-              className="px-4 py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-slate-300 text-xs font-semibold border border-white/10 transition-colors text-center touch-manipulation"
+              className="min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-slate-300 text-xs font-semibold border border-white/10 transition-colors text-center touch-manipulation"
             >
-              Cancel
+              {addedDetectedIds.size > 0 && parseResult.items.length === 0 ? 'Done' : 'Cancel'}
             </button>
 
             <button
               onClick={handleApply}
               disabled={parseResult.items.length === 0}
-              className="px-5 py-2.5 sm:py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 disabled:pointer-events-none text-white text-xs font-bold transition-all shadow-[0_0_15px_rgba(6,182,212,0.3)] flex items-center justify-center gap-2 touch-manipulation"
+              className="min-h-[44px] sm:min-h-[38px] px-5 py-2.5 sm:py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 disabled:pointer-events-none text-white text-xs font-bold transition-all shadow-[0_0_15px_rgba(6,182,212,0.3)] flex items-center justify-center gap-2 touch-manipulation"
             >
               <Sparkles className="w-4 h-4" />
               <span>Apply {parseResult.items.length > 0 ? `All ${parseResult.items.length} Parsed Marks` : 'Parsed Marks'}</span>

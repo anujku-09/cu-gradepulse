@@ -15,13 +15,18 @@ import {
   ChevronDown,
   Heart
 } from 'lucide-react';
-import { CurveMode, CohortTrackId } from '../types';
+import { BatchYear, CurveMode, CohortTrackId, SemesterId } from '../types';
 import { COHORT_TRACKS_INFO } from '../data/courses';
+import { SEMESTER_METADATA } from '../data/cseCatalog';
 
 interface NavbarProps {
   curveMode: CurveMode;
   onCurveChange: (mode: CurveMode) => void;
   currentTrackId: CohortTrackId;
+  batchYear?: BatchYear;
+  currentSemester?: SemesterId;
+  onSelectBatch?: (batch: BatchYear) => void;
+  onSelectSemester?: (sem: SemesterId) => void;
   onOpenTrackModal: () => void;
   onOpenAddCustomCourse: () => void;
   onOpenForecaster: () => void;
@@ -39,6 +44,10 @@ export const Navbar: React.FC<NavbarProps> = ({
   curveMode,
   onCurveChange,
   currentTrackId,
+  batchYear = '24',
+  currentSemester = 5,
+  onSelectBatch,
+  onSelectSemester,
   onOpenTrackModal,
   onOpenAddCustomCourse,
   onOpenForecaster,
@@ -52,6 +61,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onResetAll,
 }) => {
   const currentTrack = COHORT_TRACKS_INFO.find(t => t.id === currentTrackId) || COHORT_TRACKS_INFO[0];
+  const semMeta = SEMESTER_METADATA[currentSemester];
 
   return (
     <header className="sticky top-0 z-[60] w-full max-w-[100vw] overflow-x-hidden border-b border-white/[0.08] bg-obsidian-950/95 backdrop-blur-xl transition-all select-none">
@@ -82,15 +92,44 @@ export const Navbar: React.FC<NavbarProps> = ({
             </span>
           </div>
 
-          {/* Cohort Section Selector Pill (Auto-adapts width for small screens) */}
+          {/* Batch + Semester Selector Pill (Compact on Mobile, Interactive on all screens) */}
+          {onSelectSemester && (
+            <div className="flex items-center gap-0.5 px-1.5 sm:px-2 py-0.5 rounded-xl bg-obsidian-900 border border-white/10 text-[10px] sm:text-xs font-mono flex-shrink-0">
+              {onSelectBatch && (
+                <button
+                  type="button"
+                  onClick={() => onSelectBatch(batchYear === '24' ? '25' : '24')}
+                  title={`Switch Batch Year (Currently '${batchYear} Batch)`}
+                  className="px-1 sm:px-1.5 py-0.5 rounded-md bg-indigo-950/70 hover:bg-indigo-900/70 text-indigo-300 border border-indigo-500/30 font-bold transition-colors touch-manipulation"
+                >
+                  &apos;{batchYear}
+                </button>
+              )}
+              <select
+                value={currentSemester}
+                onChange={(e) => onSelectSemester(Number(e.target.value) as SemesterId)}
+                aria-label="Select BE CSE Semester"
+                title="Switch BE CSE Semester (1 to 8)"
+                className="bg-transparent text-cyan-300 font-bold focus:outline-none cursor-pointer px-0.5 py-0.5"
+              >
+                {([1, 2, 3, 4, 5, 6, 7, 8] as SemesterId[]).map((s) => (
+                  <option key={s} value={s} className="bg-obsidian-900 text-slate-100">
+                    S{s}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {/* Cohort Section Selector Pill (Shown for Sem 5 or opens Setup) */}
           <button
-            onClick={onOpenTrackModal}
-            title={`Current Cohort: ${currentTrack.name} (Click to switch section)`}
-            className="flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded-xl text-[11px] sm:text-xs font-semibold text-cyan-300 hover:text-white bg-cyan-950/60 hover:bg-cyan-900/60 border border-cyan-500/40 transition-all whitespace-nowrap shadow-[0_0_10px_rgba(6,182,212,0.15)] active:scale-95 touch-manipulation min-w-0 max-w-[72px] min-[380px]:max-w-[100px] sm:max-w-[150px] flex-shrink"
+            onClick={currentSemester === 5 ? onOpenTrackModal : onOpenWizard}
+            title={currentSemester === 5 ? `Current Cohort: ${currentTrack.name} (Click to switch section)` : `${semMeta.title} • Batch '${batchYear} (Click to open setup)`}
+            className="flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded-xl text-[11px] sm:text-xs font-semibold text-cyan-300 hover:text-white bg-cyan-950/60 hover:bg-cyan-900/60 border border-cyan-500/40 transition-all whitespace-nowrap shadow-[0_0_10px_rgba(6,182,212,0.15)] active:scale-95 touch-manipulation min-w-0 max-w-[68px] min-[380px]:max-w-[96px] sm:max-w-[150px] flex-shrink"
           >
-            <span className="text-xs sm:text-sm flex-shrink-0">{currentTrack.icon}</span>
+            <span className="text-xs sm:text-sm flex-shrink-0">{currentSemester === 5 ? currentTrack.icon : '🎓'}</span>
             <span className="truncate font-sans min-w-0">
-              {currentTrack.name}
+              {currentSemester === 5 ? currentTrack.name : semMeta.title}
             </span>
             <ChevronDown className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-cyan-400 flex-shrink-0" />
           </button>

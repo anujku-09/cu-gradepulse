@@ -9,19 +9,25 @@ import {
   Sparkles,
   Info
 } from 'lucide-react';
-import { SemesterCalculation, CgpaForecast } from '../types';
+import { BatchYear, SemesterCalculation, CgpaForecast, SemesterId } from '../types';
+import { SEMESTER_METADATA } from '../data/cseCatalog';
 
 interface MissionControlHeaderProps {
   calc: SemesterCalculation;
   cgpaForecast: CgpaForecast;
+  currentSemester?: SemesterId;
+  batchYear?: BatchYear;
   onOpenForecaster: () => void;
 }
 
 export const MissionControlHeader: React.FC<MissionControlHeaderProps> = ({
   calc,
   cgpaForecast,
+  currentSemester = 5,
+  batchYear = '24',
   onOpenForecaster,
 }) => {
+  const semMeta = SEMESTER_METADATA[currentSemester];
   const { sgpa, totalGradedCredits, totalEarnedGradePoints, hasBacklog, backlogCourses, totalInternalEarned, totalInternalMax, overallInternalPercentage } = calc;
 
   // Determine overall SGPA grade category and color
@@ -161,7 +167,9 @@ export const MissionControlHeader: React.FC<MissionControlHeaderProps> = ({
               <span>•</span>
               <span>Cr: <strong className="text-slate-100 font-semibold">{totalGradedCredits.toFixed(1)}</strong></span>
             </div>
-            <span className="text-[10px] font-mono text-cyan-400 font-medium">CU Cohort Matrix</span>
+            <span className="text-[10px] font-mono text-cyan-400 font-medium">
+              Sem {semMeta.roman} • &apos;{batchYear}
+            </span>
           </div>
         </div>
 
@@ -270,7 +278,7 @@ export const MissionControlHeader: React.FC<MissionControlHeaderProps> = ({
                 Graded Credits
               </span>
               <span className="text-[11px] font-mono text-indigo-300 bg-indigo-950/60 px-2 py-0.5 rounded border border-indigo-800/40">
-                Sem V Matrix
+                Sem {semMeta.roman} • &apos;{batchYear}
               </span>
             </div>
 
@@ -279,14 +287,14 @@ export const MissionControlHeader: React.FC<MissionControlHeaderProps> = ({
                 <span className="text-4xl font-bold font-mono text-white">
                   {totalGradedCredits.toFixed(1)}
                 </span>
-                <span className="text-sm font-mono text-slate-400">/ 23.0 Max</span>
+                <span className="text-sm font-mono text-slate-400">/ {Math.max(totalGradedCredits, semMeta.targetCredits).toFixed(1)} Max</span>
               </div>
 
               {/* Progress bar of credits */}
               <div className="mt-3 w-full bg-obsidian-800 h-2 rounded-full overflow-hidden border border-white/5">
                 <div
                   className="h-full bg-gradient-to-r from-indigo-500 to-cyan-400 rounded-full transition-all duration-500"
-                  style={{ width: `${(totalGradedCredits / 23.0) * 100}%` }}
+                  style={{ width: `${Math.min(100, (totalGradedCredits / Math.max(1, Math.max(totalGradedCredits, semMeta.targetCredits))) * 100)}%` }}
                 />
               </div>
             </div>

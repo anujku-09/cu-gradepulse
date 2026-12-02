@@ -138,7 +138,7 @@ export function calculateCourseResult(course: Course, globalCutoffs: GradeCutoff
     const activeGrade = grade || 'B';
     const gradePoint = isUnselected ? 0 : GRADE_POINTS[activeGrade];
     const totalWeightedScore = isUnselected ? 0 : (cutoffs[activeGrade] ?? 80);
-    const isExcluded = !!course.isExcluded;
+    const isExcluded = !!course.isExcluded || course.credits <= 0;
 
     return {
       courseId: course.id,
@@ -202,7 +202,7 @@ export function calculateCourseResult(course: Course, globalCutoffs: GradeCutoff
   let gradePoint = GRADE_POINTS[predictedGrade];
 
   // A backlog is ONLY real if user has entered marks AND still fails (< 40)
-  const isExcluded = !!course.isExcluded;
+  const isExcluded = !!course.isExcluded || course.credits <= 0;
   const isBacklog = !isExcluded && hasUserEnteredAnyMarks && predictedGrade === 'F';
 
   const effectiveCredits = isExcluded ? 0 : course.credits;
@@ -283,8 +283,8 @@ export function calculateSemester(
     const res = calculateCourseResult(course, globalCutoffs);
     courseResults[course.id] = res;
 
-    // IF EXCLUDED BY USER: Skip from SGPA, graded credits, internals, and backlogs!
-    if (course.isExcluded) {
+    // IF EXCLUDED BY USER OR 0-CREDIT NON-GRADED: Skip from SGPA, graded credits, internals, and backlogs!
+    if (course.isExcluded || course.credits <= 0) {
       continue;
     }
 
