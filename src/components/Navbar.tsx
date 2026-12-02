@@ -12,12 +12,10 @@ import {
   Gauge,
   Zap,
   Plus,
-  ChevronDown,
   Heart
 } from 'lucide-react';
 import { BatchYear, CurveMode, CohortTrackId, SemesterId } from '../types';
-import { COHORT_TRACKS_INFO } from '../data/courses';
-import { SEMESTER_METADATA, getActiveBatches } from '../data/cseCatalog';
+import { getActiveBatches } from '../data/cseCatalog';
 
 interface NavbarProps {
   curveMode: CurveMode;
@@ -43,25 +41,20 @@ interface NavbarProps {
 export const Navbar: React.FC<NavbarProps> = ({
   curveMode,
   onCurveChange,
-  currentTrackId,
   batchYear = '24',
   currentSemester = 5,
   onSelectBatch,
   onSelectSemester,
-  onOpenTrackModal,
   onOpenAddCustomCourse,
   onOpenForecaster,
   onOpenPasteModal,
   onOpenExportModal,
   onOpenCutoffModal,
-  onOpenCommandPalette,
   onOpenWizard,
   onOpenFeedback,
   globalHearts,
   onResetAll,
 }) => {
-  const currentTrack = COHORT_TRACKS_INFO.find(t => t.id === currentTrackId) || COHORT_TRACKS_INFO[0];
-  const semMeta = SEMESTER_METADATA[currentSemester];
   const activeBatches = getActiveBatches();
 
   return (
@@ -126,19 +119,6 @@ export const Navbar: React.FC<NavbarProps> = ({
               </select>
             </div>
           )}
-
-          {/* Cohort Section Selector Pill (Shown for Sem 5 or opens Setup) */}
-          <button
-            onClick={currentSemester === 5 ? onOpenTrackModal : onOpenWizard}
-            title={currentSemester === 5 ? `Current Cohort: ${currentTrack.name} (Click to switch section)` : `${semMeta.title} • Batch '${batchYear} (Click to open setup)`}
-            className="flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded-xl text-[11px] sm:text-xs font-semibold text-cyan-300 hover:text-white bg-cyan-950/60 hover:bg-cyan-900/60 border border-cyan-500/40 transition-all whitespace-nowrap shadow-[0_0_10px_rgba(6,182,212,0.15)] active:scale-95 touch-manipulation min-w-0 max-w-[68px] min-[380px]:max-w-[96px] sm:max-w-[150px] flex-shrink"
-          >
-            <span className="text-xs sm:text-sm flex-shrink-0">{currentSemester === 5 ? currentTrack.icon : '🎓'}</span>
-            <span className="truncate font-sans min-w-0">
-              {currentSemester === 5 ? currentTrack.name : semMeta.title}
-            </span>
-            <ChevronDown className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-cyan-400 flex-shrink-0" />
-          </button>
         </div>
 
         {/* ============================================================== */}
