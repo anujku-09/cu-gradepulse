@@ -774,7 +774,7 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                               className="min-w-[30px] min-h-[30px] px-2 rounded-lg bg-white/5 hover:bg-cyan-500/20 text-slate-300 hover:text-cyan-300 border border-white/10 hover:border-cyan-500/40 text-[10px] font-mono font-semibold flex items-center gap-1 transition-all touch-manipulation"
                             >
                               <ArrowLeftRight className="w-3 h-3" />
-                              <span className="hidden xs:inline">Swap</span>
+                              <span className="hidden sm:inline">Swap</span>
                             </button>
                           )}
                           {onDeleteCourse && courses.length > 1 && (

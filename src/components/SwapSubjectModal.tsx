@@ -239,7 +239,7 @@ export const SwapSubjectModal: React.FC<SwapSubjectModalProps> = ({
         type="button"
         disabled={alreadyAdded}
         onClick={() => handleSelectSubject(item)}
-        className={`w-full min-h-[56px] p-3 rounded-xl border text-left transition-all flex items-center justify-between gap-2.5 touch-manipulation ${
+        className={`w-full h-full min-h-[60px] px-3.5 py-2.5 rounded-xl border text-left transition-all flex items-center justify-between gap-2.5 touch-manipulation ${
           alreadyAdded
             ? 'bg-emerald-950/20 border-emerald-500/25 opacity-70 cursor-default'
             : isSameCurrent
@@ -268,12 +268,12 @@ export const SwapSubjectModal: React.FC<SwapSubjectModalProps> = ({
             )}
           </div>
 
-          <p className="text-xs sm:text-sm font-semibold text-slate-100 leading-snug break-words">
+          <p className="text-xs sm:text-[13px] font-semibold text-slate-100 leading-snug break-words">
             {item.name}
           </p>
         </div>
 
-        <div className={`flex-shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-bold font-mono ${
+        <div className={`flex-shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-bold font-mono whitespace-nowrap ${
           alreadyAdded
             ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
             : 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'
@@ -281,7 +281,7 @@ export const SwapSubjectModal: React.FC<SwapSubjectModalProps> = ({
           {alreadyAdded ? (
             <>
               <Check className="w-3.5 h-3.5 text-emerald-400" />
-              <span className="hidden xs:inline">Added</span>
+              <span>Added</span>
             </>
           ) : isSameCurrent ? (
             <>
@@ -291,12 +291,12 @@ export const SwapSubjectModal: React.FC<SwapSubjectModalProps> = ({
           ) : isAddMode ? (
             <>
               <Plus className="w-3.5 h-3.5" />
-              <span className="hidden xs:inline">Add</span>
+              <span>Add</span>
             </>
           ) : (
             <>
               <ArrowLeftRight className="w-3.5 h-3.5" />
-              <span className="hidden xs:inline">Swap</span>
+              <span>Swap</span>
             </>
           )}
         </div>
@@ -309,10 +309,10 @@ export const SwapSubjectModal: React.FC<SwapSubjectModalProps> = ({
       ref={dialogRef}
       {...({ closedby: 'any' } as Record<string, string>)}
       aria-labelledby="swap-subject-title"
-      className="m-auto w-[calc(100%-1.5rem)] max-w-2xl max-h-[90dvh] rounded-2xl sm:rounded-3xl bg-obsidian-900 border border-white/15 text-slate-100 shadow-[0_0_50px_rgba(0,0,0,0.85)] p-0 overflow-hidden backdrop:bg-obsidian-950/85 backdrop:backdrop-blur-md open:flex open:flex-col"
+      className="fixed inset-0 m-auto w-[calc(100%-1.25rem)] sm:w-[min(92vw,52rem)] max-w-[52rem] h-[min(86dvh,740px)] max-h-[88dvh] rounded-2xl sm:rounded-3xl bg-obsidian-900 border border-white/15 text-slate-100 shadow-[0_0_60px_rgba(0,0,0,0.85)] p-0 overflow-hidden backdrop:bg-obsidian-950/85 backdrop:backdrop-blur-md open:flex open:flex-col"
     >
       {/* Modal Header */}
-      <div className="flex items-start justify-between gap-3 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-white/10 bg-obsidian-850/95 flex-shrink-0">
+      <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-white/10 bg-obsidian-850/95 flex-shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/40 flex items-center justify-center text-cyan-400 shadow-[0_0_15px_rgba(6,182,212,0.25)] flex-shrink-0">
             {isAddMode ? <Plus className="w-4 h-4 sm:w-5 sm:h-5" /> : <ArrowLeftRight className="w-4 h-4 sm:w-5 sm:h-5" />}
@@ -372,7 +372,7 @@ export const SwapSubjectModal: React.FC<SwapSubjectModalProps> = ({
         </div>
 
         {/* Semester Filter Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto sm:overflow-visible sm:flex-wrap no-scrollbar pb-0.5">
           {SEMESTER_FILTERS.map((sf) => {
             const active = semFilter === sf;
             const label =
@@ -386,7 +386,7 @@ export const SwapSubjectModal: React.FC<SwapSubjectModalProps> = ({
                 key={String(sf)}
                 type="button"
                 onClick={() => setSemFilter(sf)}
-                className={`min-h-[36px] sm:min-h-[30px] px-2.5 sm:px-3 py-1 rounded-full text-[11px] font-mono font-semibold whitespace-nowrap border transition-all flex-shrink-0 touch-manipulation ${
+                className={`min-h-[34px] sm:min-h-[28px] px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold whitespace-nowrap border transition-all flex-shrink-0 touch-manipulation ${
                   active
                     ? 'bg-cyan-950 text-cyan-300 border-cyan-500/60 shadow-[0_0_10px_rgba(6,182,212,0.2)]'
                     : sf === 'ADJACENT'
@@ -404,11 +404,11 @@ export const SwapSubjectModal: React.FC<SwapSubjectModalProps> = ({
       </div>
 
       {/* Catalog Results List */}
-      <div className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-2 overscroll-contain">
+      <div className="flex-1 min-h-0 overflow-y-auto p-3.5 sm:px-6 sm:py-4 space-y-3 overscroll-contain">
         {/* Pinned Adjacent Semester Suggestions when viewing All without active search */}
         {semFilter === 'ALL' && !query.trim() && suggestedAdjacent.length > 0 && (
-          <div className="mb-3 space-y-2 pb-3 border-b border-white/10">
-            <div className="flex items-center justify-between gap-2 px-1">
+          <div className="space-y-2 pb-3 border-b border-white/10">
+            <div className="flex items-center justify-between gap-2 px-0.5">
               <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-amber-400" />
                 <span>Suggested from Adjacent {adjacentSems.length === 1 ? `Sem ${adjacentSems[0]}` : `Sems ${adjacentSems.join(' & ')}`}</span>
@@ -417,21 +417,23 @@ export const SwapSubjectModal: React.FC<SwapSubjectModalProps> = ({
                 {suggestedAdjacent.length} available
               </span>
             </div>
-            <div className="space-y-1.5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               {suggestedAdjacent.map((item) => renderSubjectOption(item, 'adj'))}
             </div>
           </div>
         )}
 
         {filteredCatalog.length > 0 ? (
-          <>
+          <div className="space-y-2">
             {semFilter === 'ALL' && !query.trim() && suggestedAdjacent.length > 0 && (
-              <div className="px-1 pt-0.5 text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">
+              <div className="px-0.5 text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">
                 All BE CSE Subjects (Sem 1–8)
               </div>
             )}
-            {filteredCatalog.map((item) => renderSubjectOption(item, 'cat'))}
-          </>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+              {filteredCatalog.map((item) => renderSubjectOption(item, 'cat'))}
+            </div>
+          </div>
         ) : (
           <div className="py-10 px-4 text-center space-y-2.5">
             <BookOpen className="w-8 h-8 text-slate-500 mx-auto" />
@@ -444,10 +446,10 @@ export const SwapSubjectModal: React.FC<SwapSubjectModalProps> = ({
       </div>
 
       {/* Footer Shortcut */}
-      <div className="px-4 sm:px-6 py-3 border-t border-white/10 bg-obsidian-850/95 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 flex-shrink-0">
-        <span className="text-[11px] text-slate-400 flex items-center gap-1.5">
+      <div className="px-4 sm:px-6 py-3 border-t border-white/10 bg-obsidian-850/95 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 flex-shrink-0">
+        <span className="text-[11px] text-slate-400 flex items-center gap-1.5 min-w-0">
           <Sparkles className="w-3.5 h-3.5 text-cyan-400 flex-shrink-0" />
-          <span>
+          <span className="leading-snug">
             {isAddMode
               ? 'Adding loads exact CU credits & assessment components for this semester.'
               : 'Swapping replaces the slot with exact CU credits & assessment components.'}
@@ -457,10 +459,10 @@ export const SwapSubjectModal: React.FC<SwapSubjectModalProps> = ({
         <button
           type="button"
           onClick={handleOpenCustom}
-          className="min-h-[44px] sm:min-h-[36px] px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-900/60 to-violet-900/60 hover:from-indigo-800/70 hover:to-violet-800/70 text-indigo-200 border border-indigo-500/40 text-xs font-bold flex items-center justify-center gap-1.5 transition-all whitespace-nowrap touch-manipulation"
+          className="min-h-[42px] sm:min-h-[36px] px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-900/60 to-violet-900/60 hover:from-indigo-800/70 hover:to-violet-800/70 text-indigo-200 border border-indigo-500/40 text-xs font-bold flex items-center justify-center gap-1.5 transition-all whitespace-nowrap flex-shrink-0 touch-manipulation"
         >
           <Plus className="w-3.5 h-3.5 text-cyan-400" />
-          <span>Can&apos;t find it? + Add Custom Subject</span>
+          <span>Can&apos;t find it? Add Custom Subject</span>
         </button>
       </div>
     </dialog>
