@@ -40,6 +40,7 @@ import { COHORT_TRACKS_INFO } from '../data/courses';
 import { SEMESTER_METADATA, getActiveBatches, getDefaultBatchForSemester, stripBatchPrefix } from '../data/cseCatalog';
 import { CourseRegexPasteBox } from './CourseRegexPasteBox';
 import { MicroTooltip } from './MicroTooltip';
+import { CreatorFooter } from './CreatorFooter';
 
 interface SemesterSetupWizardProps {
   isOpen: boolean;
@@ -1808,6 +1809,15 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
       <div className="w-full max-w-2xl mx-auto flex items-center justify-between text-[11px] font-mono text-slate-500 px-2 py-1">
         <span className="hidden sm:inline">Use ← and → arrow keys to navigate cards</span>
         <span>Chandigarh University • CSE Batch Academic Simulator</span>
+      </div>
+
+      {/* Shared Creator Footer visible directly on the initial setup flow */}
+      <div className="-mx-2 sm:-mx-5 -mb-2 sm:-mb-3 mt-3">
+        <CreatorFooter
+          globalHearts={globalHearts}
+          onOpenFeedback={onOpenFeedback}
+          variant="wizard"
+        />
       </div>
 
       {/* ============================================================== */}
