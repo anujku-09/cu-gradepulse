@@ -839,7 +839,7 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                   {activeCourse.name}
                 </h3>
 
-                {/* Row 3: Action Strip (Config, Cycle, Exclude + Total Score) */}
+                {/* Row 3: Action Strip (Config, Swap, Exclude + Total Score) */}
                 <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-white/5">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     {onOpenEditCourse && (
@@ -847,7 +847,7 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                         <button
                           type="button"
                           onClick={() => onOpenEditCourse(activeCourse)}
-                          className="flex items-center gap-1 min-h-[38px] px-2.5 py-1 rounded-lg text-[10px] font-mono font-semibold text-cyan-300 bg-cyan-950/60 border border-cyan-500/40 active:scale-95 touch-manipulation"
+                          className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-mono font-semibold text-cyan-300 bg-cyan-950/60 border border-cyan-500/40 active:scale-95 touch-manipulation"
                         >
                           <Sliders className="w-2.5 h-2.5 text-cyan-400" />
                           <span>Config</span>
@@ -859,31 +859,12 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenSwapSubject(activeCourse)}
-                        className="flex items-center justify-center gap-1 min-h-[44px] min-w-[44px] px-2.5 py-1 rounded-lg text-[10px] font-mono font-semibold text-cyan-300 bg-cyan-950/40 border border-cyan-500/30 active:scale-95 touch-manipulation"
+                        className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-mono font-semibold text-cyan-300 bg-cyan-950/40 border border-cyan-500/30 active:scale-95 touch-manipulation"
                         title="Swap cross-class subject"
                       >
-                        <ArrowLeftRight className="w-3 h-3 text-cyan-400" />
+                        <ArrowLeftRight className="w-2.5 h-2.5 text-cyan-400" />
                         <span>Swap</span>
                       </button>
-                    )}
-                    {onConvertCourseMode && (
-                      <div className="inline-flex items-center gap-0.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const nextMode: CourseType = 
-                              activeCourse.type === 'Theory' ? 'Practical' :
-                              activeCourse.type === 'Practical' ? 'Hybrid' :
-                              activeCourse.type === 'Hybrid' ? 'ContinuousEvaluation' :
-                              activeCourse.type === 'ContinuousEvaluation' ? 'DirectGrade' : 'Theory';
-                            onConvertCourseMode(activeCourse.id, nextMode);
-                          }}
-                          className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-mono text-slate-300 bg-white/5 border border-white/10 active:scale-95 touch-manipulation"
-                        >
-                          <span>⇄ Mode</span>
-                        </button>
-                        <MicroTooltip content="Cycle Mode: Switch evaluation mode between Theory (40/60), Practical (60/40), Hybrid (70/30), 100% Internal, or Direct Grade." />
-                      </div>
                     )}
                     <div className="inline-flex items-center gap-0.5">
                       <button
@@ -969,34 +950,12 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                       </button>
                     )}
 
-                    {/* 1-Click Evaluation Mode Swapper */}
-                    {onConvertCourseMode && (
-                      <div className="inline-flex items-center gap-0.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const nextMode: CourseType = 
-                              activeCourse.type === 'Theory' ? 'Practical' :
-                              activeCourse.type === 'Practical' ? 'Hybrid' :
-                              activeCourse.type === 'Hybrid' ? 'ContinuousEvaluation' :
-                              activeCourse.type === 'ContinuousEvaluation' ? 'DirectGrade' : 'Theory';
-                            onConvertCourseMode(activeCourse.id, nextMode);
-                          }}
-                          title="Click to cycle evaluation mode (Theory ⇄ Practical ⇄ Hybrid ⇄ 100% Internal ⇄ Direct Grade)"
-                          className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono text-slate-300 bg-white/5 border border-white/10 hover:border-cyan-500/40 hover:text-cyan-300 transition-colors"
-                        >
-                          <span>⇄ Cycle Mode</span>
-                        </button>
-                        <MicroTooltip content="Cycle Mode: Switch this course between Theory (40/60), Practical (60/40), Hybrid (70/30), 100% Internal, or Direct Grade." />
-                      </div>
-                    )}
-
                     {/* Inline Exclude / Include Pill (Merged into header on Desktop to save vertical space) */}
                     <button
                       type="button"
                       onClick={() => onToggleCourseExcluded(activeCourse.id)}
                       title={activeCourse.isExcluded ? "Include back into SGPA" : "Exclude this subject from SGPA (0 credits)"}
-                      className={`flex items-center gap-1 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full transition-all border ${
+                      className={`flex items-center gap-1 text-[10px] font-mono font-semibold px-2.5 py-0.5 rounded-full transition-all border ${
                         activeCourse.isExcluded
                           ? 'bg-rose-950/60 text-rose-300 border-rose-500/40 hover:bg-rose-900/60'
                           : 'bg-obsidian-800 text-slate-400 border-white/10 hover:text-white'

@@ -227,9 +227,9 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
               type="button"
               onClick={() => onOpenSwapSubject(course)}
               title="Swap this slot with another CSE subject across Semesters 1–8 or batches"
-              className="flex items-center justify-center gap-1 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 px-3 sm:px-2.5 py-1.5 sm:py-1 rounded-full text-[11px] sm:text-[11px] font-mono text-cyan-300 hover:text-white bg-cyan-950/40 hover:bg-cyan-900/50 border border-cyan-500/30 transition-colors touch-manipulation"
+              className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-mono font-semibold text-cyan-300 hover:text-white bg-cyan-950/40 hover:bg-cyan-900/50 border border-cyan-500/30 transition-colors"
             >
-              <ArrowLeftRight className="w-3.5 h-3.5 sm:w-3 sm:h-3 text-cyan-400" />
+              <ArrowLeftRight className="w-3 h-3 text-cyan-400" />
               <span>Swap</span>
             </button>
           )}
@@ -277,20 +277,6 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
             </div>
           )}
 
-          {/* Mode Switcher Shortcut (Detailed mode only — Simple mode uses Config) */}
-          {isDetailedView && onConvertCourseMode && course.type !== 'DirectGrade' && (
-            <div className="inline-flex items-center gap-0.5">
-              <button
-                type="button"
-                onClick={() => onConvertCourseMode(course.id, 'DirectGrade')}
-                className="text-[10px] sm:text-[11px] font-mono px-2.5 py-1 rounded-full bg-indigo-950/60 text-indigo-300 border border-indigo-500/30 hover:bg-indigo-900/60 transition-colors"
-                title="Switch this subject to Direct Grade (NPTEL / Certificate)"
-              >
-                ⇄ Direct Grade
-              </button>
-              <MicroTooltip content="Direct Grade: For NPTEL / MOOC electives where you get a direct letter grade without internal/external exams." />
-            </div>
-          )}
         </div>
 
         {/* Embedded Course Regex Paste Box */}
@@ -502,16 +488,6 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
               <span className="font-semibold text-slate-200">
                 Choose Expected Grade:
               </span>
-              {onConvertCourseMode && (
-                <button
-                  type="button"
-                  onClick={() => onConvertCourseMode(course.id, 'Theory')}
-                  className="text-[10px] font-mono text-cyan-400 hover:text-cyan-300 underline"
-                  title="Convert to standard 40 internal / 60 external theory evaluation"
-                >
-                  ⇄ Marks Mode (40/60)
-                </button>
-              )}
             </div>
             <div className="grid grid-cols-4 gap-1.5">
               {gradePills.map(g => {
