@@ -438,7 +438,7 @@ export function detectAssessmentSchemeFromCode(code: string, name: string = ''):
   const n = name.trim().toLowerCase();
 
   // 1. Direct Grade NPTEL / Swayam
-  if (c.includes('NPTEL') || c.includes('SWAYAM') || c.includes('MOOC') || n.includes('nptel') || n.includes('swayam') || n.includes('direct grade')) {
+  if (c.includes('') || c.includes('SWAYAM') || c.includes('MOOC') || n.includes('') || n.includes('swayam') || n.includes('direct grade')) {
     return 'DirectGrade';
   }
 
@@ -807,15 +807,15 @@ export function getCoursesTemplate(isSample: boolean = false): Course[] {
       ]
     },
 
-    // 7. Professional Elective (PE-II NPTEL)
+    // 7. Professional Elective (PE-II )
     {
       id: 'course-pe2',
       code: 'PE-2',
-      name: 'PE-II: Big Data / Cyber Threat (NPTEL)',
+      name: 'PE-II: Big Data / Cyber Threat ()',
       credits: 3.0,
       type: 'DirectGrade',
       group: 'B',
-      externalName: 'NPTEL Certificate Score',
+      externalName: ' Certificate Score',
       externalRawMax: 100,
       externalWeightage: 100,
       externalTargetScore: isSample ? 85 : 0,

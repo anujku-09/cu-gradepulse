@@ -267,7 +267,7 @@ export const AddCustomCourseModal: React.FC<AddCustomCourseModalProps> = ({
                   {type === 'DirectGrade' && <Check className="w-3.5 h-3.5 text-indigo-400" />}
                 </span>
                 <span className="text-[10px] text-slate-400 mt-1">
-                  NPTEL / Swayam Direct Grade
+                  NPTEL / Project / Internship Direct Grade
                 </span>
               </button>
             </div>
