@@ -76,6 +76,14 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
   );
   const hasFullAttendance = attendanceComp ? attendanceComp.rawObtained >= attendanceComp.rawMax : false;
 
+  // Assumed External Practical component (e.g. Hybrid "Practical Evaluations" 40 raw -> 20 wt)
+  const pracEvalComp =
+    course.type === 'Hybrid' || course.type === 'Practical'
+      ? course.components.find(
+          c => c.category === 'PracticalEvaluation' || c.name.toLowerCase().includes('practical eval')
+        )
+      : undefined;
+
   // Next grade unlocker logic for the slider (excluding Grade D)
   const nextTarget = targetRequirements.find(t => !t.alreadyAchieved && t.possible && t.grade !== 'D');
 
@@ -190,7 +198,9 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
                 </>
               )}
             </button>
-            <MicroTooltip content="In SGPA / Exclude: Exclude this course from your SGPA calculation without deleting marks." />
+            {isDetailedView && (
+              <MicroTooltip content="In SGPA / Exclude: Exclude this course from your SGPA calculation without deleting marks." />
+            )}
           </div>
 
           {/* Configure Subject Modal Trigger */}
@@ -205,7 +215,9 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
                 <Settings2 className="w-3 h-3 text-slate-400" />
                 <span>Config</span>
               </button>
-              <MicroTooltip content="Subject Config: Modify course code, credits, or convert evaluation pattern (Theory, Practical, Hybrid 70/30, 100% Internal, or Direct Grade)." />
+              {isDetailedView && (
+                <MicroTooltip content="Subject Config: Modify course code, credits, or convert evaluation pattern (Theory, Practical, Hybrid 70/30, 100% Internal, or Direct Grade)." />
+              )}
             </div>
           )}
 
@@ -259,12 +271,14 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
                 <ClipboardPaste className="w-3 h-3" />
                 <span>Regex Paste</span>
               </button>
-              <MicroTooltip content="Regex Paste: Copy your raw internal marks table from the CUIMS portal and click paste. Automatically fills MSTs, Quizzes, Experiments, and Assignments with zero manual typing." />
+              {isDetailedView && (
+                <MicroTooltip content="Regex Paste: Copy your raw internal marks table from the CUIMS portal and click paste. Automatically fills MSTs, Quizzes, Experiments, and Assignments with zero manual typing." />
+              )}
             </div>
           )}
 
-          {/* Mode Switcher Shortcut */}
-          {onConvertCourseMode && course.type !== 'DirectGrade' && (
+          {/* Mode Switcher Shortcut (Detailed mode only — Simple mode uses Config) */}
+          {isDetailedView && onConvertCourseMode && course.type !== 'DirectGrade' && (
             <div className="inline-flex items-center gap-0.5">
               <button
                 type="button"
@@ -319,11 +333,13 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
                 <div className="min-w-0">
                   <span className="text-xs font-semibold text-slate-200 flex items-center gap-1.5 whitespace-nowrap">
                     <Edit3 className="w-3.5 h-3.5 text-cyan-400 flex-shrink-0" />
-                    <span>{course.directInternalOverride !== undefined ? 'Direct Internals:' : 'Internal Marks:'}</span>
+                    <span>{course.directInternalOverride !== undefined ? 'Direct Internals' : 'Internal Marks'}</span>
                   </span>
-                  <span className="text-[10px] text-slate-400 font-mono whitespace-nowrap block">
-                    Max: <strong className="text-cyan-300">{maxInternalWeightage.toFixed(1)}</strong> wt
-                  </span>
+                  {isDetailedView && (
+                    <span className="text-[10px] text-slate-400 font-mono whitespace-nowrap block">
+                      Max: <strong className="text-cyan-300">{maxInternalWeightage.toFixed(1)}</strong> wt
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -352,6 +368,42 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
               </div>
             </div>
 
+            {/* External Practical (Assumed) direct box for Hybrid / Practical courses with Practical Evaluation */}
+            {pracEvalComp && (
+              <div className="pt-2 border-t border-white/5 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <span className="text-xs font-semibold text-purple-300 flex items-center gap-1.5 truncate">
+                    <span>External Practical</span>
+                    <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-purple-950/70 text-purple-300 border border-purple-500/30 flex-shrink-0">
+                      {pracEvalComp.weightage} wt
+                    </span>
+                  </span>
+                  <span className="text-[10px] text-slate-400 font-mono block truncate">
+                    Assumed ({pracEvalComp.name})
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5 flex-shrink-0">
+                  <input
+                    type="number"
+                    min="0"
+                    max={pracEvalComp.rawMax}
+                    step="0.5"
+                    value={pracEvalComp.rawObtained === 0 ? '' : pracEvalComp.rawObtained}
+                    onChange={(e) => {
+                      onUpdateDirectInternal(course.id, undefined);
+                      const raw = e.target.value;
+                      onUpdateComponentMarks(course.id, pracEvalComp.id, raw === '' ? 0 : (parseFloat(raw) || 0));
+                    }}
+                    placeholder="0"
+                    title="Enter your assumed External Practical Evaluation marks directly (never miss after Regex Paste)"
+                    className="w-18 px-2 py-1.5 rounded-lg text-center num-input text-base sm:text-sm font-bold text-purple-300 bg-obsidian-950/90 border border-purple-500/35 focus:border-purple-400 outline-none min-h-[38px]"
+                  />
+                  <span className="text-xs font-mono text-slate-400 whitespace-nowrap">/ {pracEvalComp.rawMax}</span>
+                </div>
+              </div>
+            )}
+
             {/* Toggleable Accordion for detailed component inputs (Experiments, MSTs) */}
             <div className="pt-1 border-t border-white/5">
               <button
@@ -360,11 +412,17 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
                 className="w-full flex items-center justify-between text-[11px] text-cyan-400 hover:text-cyan-300 font-medium py-1 transition-colors"
               >
                 <span>
-                  {isAccordionOpen ? '▴ Hide Component Inputs' : `▾ Or edit individual assessments (${course.components.length} items)`}
+                  {isAccordionOpen
+                    ? '▴ Hide Component Inputs'
+                    : isDetailedView
+                    ? `▾ Or edit individual assessments (${course.components.length} items)`
+                    : `▾ Edit individual marks (${course.components.length})`}
                 </span>
-                <span className="text-[10px] font-mono text-slate-500">
-                  {isAccordionOpen ? 'Close' : 'Expand'}
-                </span>
+                {isDetailedView && (
+                  <span className="text-[10px] font-mono text-slate-500">
+                    {isAccordionOpen ? 'Close' : 'Expand'}
+                  </span>
+                )}
               </button>
 
               {isAccordionOpen && (
@@ -499,7 +557,13 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
               <div className="flex items-center justify-between text-xs gap-2">
                 <span className="text-slate-200 font-semibold flex items-center gap-1.5 min-w-0">
                   <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-400 flex-shrink-0" />
-                  <span className="truncate">External Target ({course.externalName})</span>
+                  <span className="truncate">
+                    {isDetailedView
+                      ? `External Target (${course.externalName})`
+                      : course.type === 'Practical'
+                      ? 'External Practical / Viva'
+                      : 'External Theory'}
+                  </span>
                 </span>
                 
                 <div className="flex items-center gap-1.5 font-mono flex-shrink-0">
@@ -532,7 +596,7 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
                   className="w-full h-2.5 bg-obsidian-800 rounded-lg slider-tactile appearance-none border border-white/10 cursor-pointer"
                 />
 
-                {/* Tick marks on slider track for grade thresholds */}
+                {/* Tick marks on slider track for grade thresholds (Detailed mode only) */}
                 {isDetailedView && (
                   <div className="relative w-full h-3 mt-1">
                     {targetRequirements.map((req) => {
@@ -560,26 +624,32 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
                 )}
               </div>
 
-              {/* Dynamic Target Roadmap Milestone Pill */}
-              <div className="text-[11px] font-mono text-slate-400 flex flex-wrap items-center justify-between gap-1 pt-0.5">
-                {nextTarget ? (
-                  <span className="text-cyan-300 flex items-center gap-1">
-                    <Flame className="w-3 h-3 text-amber-400 inline flex-shrink-0" />
-                    <span>Target <strong className="text-cyan-200">{nextTarget.requiredExternalRaw}</strong> for <strong className="text-white">Grade {nextTarget.grade}</strong></span>
-                    <span className="text-[10px] text-slate-400">
-                      (~{result.gradeCutoffs[nextTarget.grade]}+ safe)
+              {/* Dynamic Target Roadmap Milestone Pill (Detailed mode only — hidden in Simple mode) */}
+              {isDetailedView && (
+                <div className="text-[11px] font-mono text-slate-400 flex flex-wrap items-center justify-between gap-1 pt-0.5">
+                  {nextTarget ? (
+                    <span className="text-cyan-300 flex items-center gap-1">
+                      <Flame className="w-3 h-3 text-amber-400 inline flex-shrink-0" />
+                      <span>Target <strong className="text-cyan-200">{nextTarget.requiredExternalRaw}</strong> for <strong className="text-white">Grade {nextTarget.grade}</strong></span>
+                      <span className="text-[10px] text-slate-400">
+                        (~{result.gradeCutoffs[nextTarget.grade]}+ safe)
+                      </span>
                     </span>
-                  </span>
-                ) : (
-                  <span className="text-emerald-400 font-medium">
-                    ✓ High-Percentile Safe Zone (A+ ~95+)
-                  </span>
-                )}
+                  ) : totalWeightedScore >= result.gradeCutoffs['A+'] ? (
+                    <span className="text-emerald-400 font-medium">
+                      ✓ High-Percentile Safe Zone (A+ ~{result.gradeCutoffs['A+']}+)
+                    </span>
+                  ) : (
+                    <span className="text-slate-400">
+                      Enter internal marks to unlock targets
+                    </span>
+                  )}
 
-                <span className="text-slate-500 text-[10px]" title="Relative curve: actual cutoff varies across sections">
-                  Cohort Relative
-                </span>
-              </div>
+                  <span className="text-slate-500 text-[10px]" title="Relative curve: actual cutoff varies across sections">
+                    Cohort Relative
+                  </span>
+                </div>
+              )}
             </div>
           )
         )}
@@ -587,9 +657,9 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
         {/* Detailed Breakdown Button */}
         <button
           onClick={() => onInspect(course.id)}
-          className="w-full min-h-[40px] py-2 px-3 rounded-xl bg-obsidian-850 hover:bg-obsidian-800 active:scale-[0.99] text-slate-300 hover:text-white border border-white/10 text-xs font-medium flex items-center justify-center gap-1.5 transition-all shadow-sm"
+          className="w-full min-h-[38px] sm:min-h-[40px] py-2 px-3 rounded-xl bg-obsidian-850 hover:bg-obsidian-800 active:scale-[0.99] text-slate-300 hover:text-white border border-white/10 text-xs font-medium flex items-center justify-center gap-1.5 transition-all shadow-sm"
         >
-          <span>Deep Grade Unlocker & Cutoff Inspector</span>
+          <span>{isDetailedView ? 'Deep Grade Unlocker & Cutoff Inspector' : 'Details & Cutoffs'}</span>
           <ChevronRight className="w-3.5 h-3.5 text-cyan-400" />
         </button>
       </div>

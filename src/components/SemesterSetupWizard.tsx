@@ -232,6 +232,14 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
   );
   const hasFullAttendance = attendanceComp ? attendanceComp.rawObtained >= attendanceComp.rawMax : false;
 
+  // Assumed External Practical component (Hybrid / Practical courses)
+  const pracEvalComp =
+    activeCourse && (activeCourse.type === 'Hybrid' || activeCourse.type === 'Practical')
+      ? activeCourse.components.find(
+          c => c.category === 'PracticalEvaluation' || c.name.toLowerCase().includes('practical eval')
+        )
+      : undefined;
+
   const handleEnterMissionControl = () => {
     onComplete();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1148,6 +1156,44 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                         <span className="text-xs font-mono text-slate-400">/ {activeResult.maxInternalWeightage.toFixed(1)}</span>
                       </div>
                     </div>
+
+                    {/* External Practical (Assumed) direct box for Hybrid / Practical courses */}
+                    {pracEvalComp && (
+                      <div className="flex items-center justify-between gap-2 p-2.5 sm:p-3 rounded-xl bg-purple-950/20 border border-purple-500/30">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-xs font-bold text-purple-300">
+                              External Practical (Assumed)
+                            </span>
+                            <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-purple-950/80 text-purple-300 border border-purple-500/30">
+                              {pracEvalComp.weightage} wt
+                            </span>
+                          </div>
+                          <span className="text-[10px] sm:text-[11px] text-slate-400 font-mono block truncate">
+                            {pracEvalComp.name} (kept visible for Regex Paste users)
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 flex-shrink-0">
+                          <input
+                            type="number"
+                            min="0"
+                            max={pracEvalComp.rawMax}
+                            step="0.5"
+                            inputMode="decimal"
+                            value={pracEvalComp.rawObtained === 0 ? '' : pracEvalComp.rawObtained}
+                            onChange={(e) => {
+                              onUpdateDirectInternal(activeCourse.id, undefined);
+                              const raw = e.target.value;
+                              onUpdateComponentMarks(activeCourse.id, pracEvalComp.id, raw === '' ? 0 : (parseFloat(raw) || 0));
+                            }}
+                            placeholder="0"
+                            className="w-18 sm:w-20 px-2 py-1.5 rounded-lg text-center num-input text-sm sm:text-base font-bold text-purple-300 tracking-wide bg-obsidian-900 border border-purple-500/35 focus:border-purple-400 outline-none"
+                          />
+                          <span className="text-xs font-mono text-slate-400">/ {pracEvalComp.rawMax}</span>
+                        </div>
+                      </div>
+                    )}
 
                     {/* Detailed Assessments Toggle */}
                     <div>
