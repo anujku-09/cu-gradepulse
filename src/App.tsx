@@ -125,6 +125,14 @@ export const App: React.FC = () => {
     });
   }, []);
 
+  const handleCloseFeedback = useCallback(() => {
+    setIsFeedbackOpen(false);
+  }, []);
+
+  const handleHeartsUpdated = useCallback((newTotal: number) => {
+    setGlobalHearts(prev => Math.max(prev, newTotal));
+  }, []);
+
   // Setup Wizard starts OPEN on Step 0 so students always start from the start!
   const [isSetupWizardOpen, setIsSetupWizardOpen] = useState<boolean>(true);
   const [showFlightPlanBanner, setShowFlightPlanBanner] = useState(false);
@@ -838,6 +846,7 @@ export const App: React.FC = () => {
           globalCutoffs={globalCutoffs}
           onSaveCustomCutoffs={handleSaveCustomCutoffs}
           onOpenFeedback={() => setIsFeedbackOpen(true)}
+          globalHearts={globalHearts}
           onComplete={handleCompleteWizard}
         />
       )}
@@ -988,10 +997,10 @@ export const App: React.FC = () => {
       {/* Developer Love & Feedback Modal */}
       <FeedbackModal
         isOpen={isFeedbackOpen}
-        onClose={() => setIsFeedbackOpen(false)}
+        onClose={handleCloseFeedback}
         defaultSection={`CU CSE ${SEMESTER_METADATA[currentSemester].title} • Batch '${batchYear}${currentSemester === 5 ? ` (${COHORT_TRACKS_INFO.find(t => t.id === currentTrackId)?.name || 'General CSE'})` : ''}`}
         globalHearts={globalHearts}
-        onHeartsUpdated={(newTotal) => setGlobalHearts(newTotal)}
+        onHeartsUpdated={handleHeartsUpdated}
       />
 
     </div>

@@ -1,114 +1,112 @@
 /**
  * Global Real-time Heart Counter Service
- * 
- * Provides zero-cost, persistent cloud synchronization for hearts given by students
- * across Chandigarh University without requiring any Vercel Pro subscription or paid backend.
- * Uses redundant public high-availability counters with automatic local fallback.
+ *
+ * Uses CountAPI (countapi.mileshilliard.com) which supports browser CORS
+ * (`Access-Control-Allow-Origin: *`) and bypasses edge caching (`cf-cache-status: BYPASS`),
+ * paired with serialized optimistic tracking so rapid multi-taps never race backwards.
  */
 
-const PRIMARY_COUNTER_URL = 'https://abacus.jasoncameron.dev';
-const BACKUP_COUNTER_URL = 'https://countapi.mileshilliard.com';
-
-const NAMESPACE = 'cu_gradepulse';
-const KEY = 'hearts';
-const COMBINED_KEY = 'cu_gradepulse_hearts';
+const COUNTER_BASE_URL = 'https://countapi.mileshilliard.com/api/v1';
+const COUNTER_KEY = 'cu_gradepulse_hearts';
 const CACHE_KEY = 'cu_gradepulse_cached_global_hearts';
 
-export async function getGlobalHearts(): Promise<number> {
-  // 1. Try primary counter (Abacus)
+let highestConfirmedCount = 0;
+let pendingIncrements = 0;
+let hitQueue: Promise<number> = Promise.resolve(0);
+
+function readCachedCount(): number {
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3500);
-
-    const res = await fetch(`${PRIMARY_COUNTER_URL}/get/${NAMESPACE}/${KEY}`, {
-      signal: controller.signal,
-      headers: { 'Accept': 'application/json' }
-    });
-    clearTimeout(timeout);
-
-    if (res.ok) {
-      const data = await res.json();
-      if (typeof data.value === 'number') {
-        localStorage.setItem(CACHE_KEY, data.value.toString());
-        return data.value;
-      }
-    }
-  } catch (err) {
-    // Primary failed, proceed to backup
+    const raw = localStorage.getItem(CACHE_KEY);
+    const parsed = raw ? parseInt(raw, 10) : 0;
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+  } catch {
+    return 0;
   }
-
-  // 2. Try backup counter (CountAPI)
-  try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3500);
-
-    const res = await fetch(`${BACKUP_COUNTER_URL}/api/v1/get/${COMBINED_KEY}`, {
-      signal: controller.signal,
-      headers: { 'Accept': 'application/json' }
-    });
-    clearTimeout(timeout);
-
-    if (res.ok) {
-      const data = await res.json();
-      if (typeof data.value === 'number') {
-        localStorage.setItem(CACHE_KEY, data.value.toString());
-        return data.value;
-      }
-    }
-  } catch (err) {
-    // Backup failed, proceed to cache
-  }
-
-  // 3. Fallback to cached count
-  try {
-    const cached = localStorage.getItem(CACHE_KEY);
-    if (cached) {
-      return parseInt(cached, 10) || 0;
-    }
-  } catch (e) {}
-
-  return 0;
 }
 
-export async function incrementGlobalHearts(): Promise<number> {
-  let newValue: number | null = null;
-
-  // 1. Hit primary counter
+function writeCachedCount(value: number): void {
+  if (!Number.isFinite(value) || value <= 0) return;
+  highestConfirmedCount = Math.max(highestConfirmedCount, value);
   try {
-    const res = await fetch(`${PRIMARY_COUNTER_URL}/hit/${NAMESPACE}/${KEY}`, {
-      headers: { 'Accept': 'application/json' }
+    localStorage.setItem(CACHE_KEY, Math.round(highestConfirmedCount).toString());
+  } catch {
+    // Ignore storage quota / private mode errors
+  }
+}
+
+function parseApiValue(data: unknown): number | null {
+  if (!data || typeof data !== 'object') return null;
+  const raw = (data as { value?: unknown }).value;
+  const num = typeof raw === 'number' ? raw : typeof raw === 'string' ? parseInt(raw, 10) : NaN;
+  return Number.isFinite(num) && num >= 0 ? num : null;
+}
+
+export async function getGlobalHearts(): Promise<number> {
+  const cached = readCachedCount();
+  if (cached > highestConfirmedCount) {
+    highestConfirmedCount = cached;
+  }
+
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+
+    const res = await fetch(`${COUNTER_BASE_URL}/get/${COUNTER_KEY}`, {
+      signal: controller.signal,
+      cache: 'no-store',
+      headers: { Accept: 'application/json' },
     });
+    clearTimeout(timeout);
+
     if (res.ok) {
       const data = await res.json();
-      if (typeof data.value === 'number') {
-        const val: number = data.value;
-        newValue = val;
-        localStorage.setItem(CACHE_KEY, val.toString());
+      const val = parseApiValue(data);
+      if (val !== null) {
+        writeCachedCount(val);
+        return Math.max(val, highestConfirmedCount) + pendingIncrements;
       }
     }
-  } catch (err) {
-    // Continue to backup
+  } catch {
+    // Offline or transient timeout — fall through to cache
   }
 
-  // 2. Also hit backup counter in background to keep in sync
-  try {
-    fetch(`${BACKUP_COUNTER_URL}/api/v1/hit/${COMBINED_KEY}`, {
-      headers: { 'Accept': 'application/json' }
-    }).catch(() => {});
-  } catch (e) {}
+  return highestConfirmedCount + pendingIncrements;
+}
 
-  // If primary succeeded, return its new value
-  if (newValue !== null) {
-    return newValue;
-  }
+export function incrementGlobalHearts(): Promise<number> {
+  pendingIncrements += 1;
 
-  // 3. Fallback to optimistic local increment if offline
-  try {
-    const cached = parseInt(localStorage.getItem(CACHE_KEY) || '0', 10);
-    const optimistic = cached + 1;
-    localStorage.setItem(CACHE_KEY, optimistic.toString());
-    return optimistic;
-  } catch (e) {
-    return 1;
-  }
+  // Serialize /hit requests so concurrent taps resolve in order without out-of-order stale overwrites
+  const runHit = async (): Promise<number> => {
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
+
+      const res = await fetch(`${COUNTER_BASE_URL}/hit/${COUNTER_KEY}`, {
+        signal: controller.signal,
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
+      });
+      clearTimeout(timeout);
+
+      if (res.ok) {
+        const data = await res.json();
+        const val = parseApiValue(data);
+        if (val !== null) {
+          writeCachedCount(val);
+        }
+      }
+    } catch {
+      // Offline fallback below
+      const fallbackNext = Math.max(highestConfirmedCount, readCachedCount()) + 1;
+      writeCachedCount(fallbackNext);
+    } finally {
+      pendingIncrements = Math.max(0, pendingIncrements - 1);
+    }
+
+    return highestConfirmedCount + pendingIncrements;
+  };
+
+  hitQueue = hitQueue.then(runHit, runHit);
+  return hitQueue;
 }

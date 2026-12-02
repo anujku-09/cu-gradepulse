@@ -240,13 +240,17 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Support / Feedback Heart Button (All devices) */}
           {onOpenFeedback && (
             <button
+              type="button"
               onClick={onOpenFeedback}
-              className="flex items-center justify-center gap-1 p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 border border-rose-500/30 hover:border-rose-400/50 transition-all text-xs font-semibold shadow-[0_0_12px_rgba(244,63,94,0.15)] active:scale-95 touch-manipulation flex-shrink-0"
-              title={`Support Creator (${globalHearts && globalHearts > 0 ? `${globalHearts} Hearts Received` : 'Send Love & Feedback'})`}
+              className="flex items-center justify-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-rose-950/60 to-pink-950/50 hover:from-rose-900/70 hover:to-pink-900/60 text-rose-200 border border-rose-500/35 hover:border-rose-400/60 transition-all text-xs font-semibold shadow-[0_0_12px_rgba(244,63,94,0.18)] active:scale-95 touch-manipulation flex-shrink-0 min-h-[34px]"
+              title={`Support Creator (${globalHearts && globalHearts > 0 ? `${globalHearts.toLocaleString()} Hearts Received` : 'Send Love & Feedback'})`}
             >
-              <Heart className="w-3.5 h-3.5 text-rose-400 fill-rose-500 animate-pulse" />
-              <span className="hidden xl:inline font-sans font-bold">
-                {globalHearts && globalHearts > 0 ? `${globalHearts} Hearts` : 'Love'}
+              <Heart className="w-3.5 h-3.5 text-rose-400 fill-rose-500 animate-pulse flex-shrink-0" />
+              <span className="font-mono text-[11px] font-bold tabular-nums">
+                {globalHearts && globalHearts > 0 ? globalHearts.toLocaleString() : 'Love'}
+              </span>
+              <span className="hidden lg:inline font-sans text-[11px] font-semibold text-rose-200/90">
+                Feedback
               </span>
             </button>
           )}

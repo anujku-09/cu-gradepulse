@@ -74,6 +74,7 @@ interface SemesterSetupWizardProps {
   globalCutoffs?: GradeCutoffs;
   onSaveCustomCutoffs?: (courseId: string, cutoffs: GradeCutoffs | undefined) => void;
   onOpenFeedback?: () => void;
+  globalHearts?: number;
   onComplete: () => void;
 }
 
@@ -110,6 +111,7 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
   globalCutoffs,
   onSaveCustomCutoffs,
   onOpenFeedback,
+  globalHearts,
   onComplete,
 }) => {
   const semMeta = SEMESTER_METADATA[currentSemester];
@@ -1752,8 +1754,15 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                     <Heart className="w-5 h-5 text-rose-400 fill-rose-500 animate-pulse" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-bold text-white">Did GradePulse help you plan your semester?</h4>
-                    <p className="text-xs text-slate-400">Leave a heart or a quick motivational note for Anuj (Creator)!</p>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h4 className="text-sm font-bold text-white">Did GradePulse help you plan your semester?</h4>
+                      {globalHearts && globalHearts > 0 ? (
+                        <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/35 tabular-nums">
+                          {globalHearts.toLocaleString()} Hearts
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="text-xs text-slate-400">Tap a quick heart or send 1-tap feedback to Anuj!</p>
                   </div>
                 </div>
                 {onOpenFeedback && (
