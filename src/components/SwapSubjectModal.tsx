@@ -14,40 +14,63 @@ import {
   MASTER_CSE_CATALOG,
   SEMESTER_METADATA,
   formatCourseCode,
+  toYearAgnosticKey,
 } from '../data/cseCatalog';
 
 interface SwapSubjectModalProps {
   isOpen: boolean;
+  mode?: 'swap' | 'add';
   targetCourse: Course | null;
+  existingCourses?: Course[];
   batchYear: BatchYear;
   currentSemester: SemesterId;
   onClose: () => void;
   onSwapCourse: (targetCourseId: string, replacement: CatalogSubject) => void;
+  onAddCatalogCourse?: (subject: CatalogSubject) => void;
   onOpenAddCustomCourse: () => void;
 }
 
-const SEMESTER_FILTERS: ('ALL' | SemesterId)[] = ['ALL', 1, 2, 3, 4, 5, 6, 7, 8];
+const SEMESTER_FILTERS: ('ALL' | 'ADJACENT' | SemesterId)[] = ['ALL', 'ADJACENT', 1, 2, 3, 4, 5, 6, 7, 8];
+
+function getAdjacentSemesters(sem: SemesterId): SemesterId[] {
+  switch (sem) {
+    case 1: return [2];
+    case 2: return [1, 3];
+    case 3: return [4, 2];
+    case 4: return [3, 5];
+    case 5: return [6, 4];
+    case 6: return [5, 7];
+    case 7: return [8, 6];
+    case 8: return [7];
+  }
+}
 
 export const SwapSubjectModal: React.FC<SwapSubjectModalProps> = ({
   isOpen,
+  mode = 'swap',
   targetCourse,
+  existingCourses = [],
   batchYear,
   currentSemester,
   onClose,
   onSwapCourse,
+  onAddCatalogCourse,
   onOpenAddCustomCourse,
 }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
-  const [semFilter, setSemFilter] = useState<'ALL' | SemesterId>('ALL');
+  const [semFilter, setSemFilter] = useState<'ALL' | 'ADJACENT' | SemesterId>('ALL');
+
+  const isAddMode = mode === 'add' || !targetCourse;
+  const adjacentSems = useMemo(() => getAdjacentSemesters(currentSemester), [currentSemester]);
 
   // Manage native <dialog> showModal / close lifecycle
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
 
-    if (isOpen && targetCourse) {
+    if (isOpen && (targetCourse || mode === 'add')) {
       setQuery('');
       setSemFilter('ALL');
       if (!dialog.open) {
@@ -60,7 +83,7 @@ export const SwapSubjectModal: React.FC<SwapSubjectModalProps> = ({
     } else if (dialog.open) {
       dialog.close();
     }
-  }, [isOpen, targetCourse]);
+  }, [isOpen, targetCourse, mode]);
 
   // Sync React state when user dismisses dialog via Esc, mobile back gesture, or light-dismiss
   useEffect(() => {
@@ -112,10 +135,27 @@ export const SwapSubjectModal: React.FC<SwapSubjectModalProps> = ({
     };
   }, []);
 
+  const existingCodeKeys = useMemo(() => {
+    return new Set(existingCourses.map((c) => toYearAgnosticKey(c.code)));
+  }, [existingCourses]);
+
+  const isAlreadyAdded = (item: CatalogSubject) => {
+    const key = toYearAgnosticKey(item.baseCode);
+    if (existingCodeKeys.has(key)) return true;
+    return existingCourses.some((c) => c.name.toLowerCase() === item.name.toLowerCase());
+  };
+
+  const suggestedAdjacent = useMemo(() => {
+    return MASTER_CSE_CATALOG
+      .filter((item) => adjacentSems.includes(item.defaultSemester) && !isAlreadyAdded(item))
+      .sort((a, b) => adjacentSems.indexOf(a.defaultSemester) - adjacentSems.indexOf(b.defaultSemester));
+  }, [adjacentSems, existingCodeKeys, existingCourses]);
+
   const filteredCatalog = useMemo(() => {
     const q = query.trim().toLowerCase();
     return MASTER_CSE_CATALOG.filter((item) => {
-      if (semFilter !== 'ALL' && item.defaultSemester !== semFilter) return false;
+      if (semFilter === 'ADJACENT' && !adjacentSems.includes(item.defaultSemester)) return false;
+      if (semFilter !== 'ALL' && semFilter !== 'ADJACENT' && item.defaultSemester !== semFilter) return false;
       if (!q) return true;
 
       const formatted = formatCourseCode(item.baseCode, batchYear).toLowerCase();
@@ -134,9 +174,15 @@ export const SwapSubjectModal: React.FC<SwapSubjectModalProps> = ({
         !!noteMatch
       );
     });
-  }, [query, semFilter, batchYear]);
+  }, [query, semFilter, batchYear, adjacentSems]);
 
   const handleSelectSubject = (item: CatalogSubject) => {
+    if (isAddMode) {
+      if (isAlreadyAdded(item)) return;
+      onAddCatalogCourse?.(item);
+      dialogRef.current?.close();
+      return;
+    }
     if (!targetCourse) return;
     onSwapCourse(targetCourse.id, item);
     dialogRef.current?.close();
@@ -162,10 +208,11 @@ export const SwapSubjectModal: React.FC<SwapSubjectModalProps> = ({
     }
   };
 
-  const getTypeLabel = (type: CatalogSubject['defaultType']) => {
-    switch (type) {
+  const getTypeLabel = (item: CatalogSubject) => {
+    const isNep = item.defaultSemester <= 4;
+    switch (item.defaultType) {
       case 'Hybrid':
-        return 'HYBRID 70/30';
+        return isNep ? 'HYBRID 75/25' : 'HYBRID 70/30';
       case 'ContinuousEvaluation':
         return '100% INTERNAL';
       case 'Practical':
@@ -173,8 +220,88 @@ export const SwapSubjectModal: React.FC<SwapSubjectModalProps> = ({
       case 'DirectGrade':
         return 'DIRECT GRADE';
       default:
-        return 'THEORY 40/60';
+        return isNep && !item.baseCode.toUpperCase().startsWith('UCT-') ? 'THEORY 50/50' : 'THEORY 40/60';
     }
+  };
+
+  const renderSubjectOption = (item: CatalogSubject, keyPrefix: string) => {
+    const formattedCode = formatCourseCode(item.baseCode, batchYear);
+    const isSameCurrent =
+      !isAddMode &&
+      targetCourse &&
+      targetCourse.code.toUpperCase() === formattedCode.toUpperCase() &&
+      targetCourse.name.toLowerCase() === item.name.toLowerCase();
+    const alreadyAdded = isAddMode && isAlreadyAdded(item);
+
+    return (
+      <button
+        key={`${keyPrefix}-${item.id}`}
+        type="button"
+        disabled={alreadyAdded}
+        onClick={() => handleSelectSubject(item)}
+        className={`w-full min-h-[56px] p-3 rounded-xl border text-left transition-all flex items-center justify-between gap-2.5 touch-manipulation ${
+          alreadyAdded
+            ? 'bg-emerald-950/20 border-emerald-500/25 opacity-70 cursor-default'
+            : isSameCurrent
+            ? 'bg-cyan-950/35 border-cyan-500/50 active:scale-[0.99]'
+            : 'bg-obsidian-850/70 hover:bg-obsidian-800 border-white/10 hover:border-cyan-500/40 active:scale-[0.99]'
+        }`}
+      >
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="font-mono text-xs font-bold text-white px-2 py-0.5 rounded bg-white/[0.07] border border-white/10">
+              {formattedCode}
+            </span>
+            <span className="font-mono text-[11px] font-bold text-cyan-300 px-1.5 py-0.5 rounded bg-cyan-950/50 border border-cyan-800/40">
+              {item.credits.toFixed(1)} Cr
+            </span>
+            <span className={`text-[9px] font-mono font-bold uppercase px-1.5 py-0.5 rounded border ${getTypeBadgeStyle(item.defaultType)}`}>
+              {getTypeLabel(item)}
+            </span>
+            <span className="text-[10px] font-mono text-slate-400">
+              Sem {SEMESTER_METADATA[item.defaultSemester].roman}
+            </span>
+            {item.batchNote && (
+              <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-indigo-950/70 text-indigo-300 border border-indigo-500/30">
+                {item.batchNote}
+              </span>
+            )}
+          </div>
+
+          <p className="text-xs sm:text-sm font-semibold text-slate-100 leading-snug break-words">
+            {item.name}
+          </p>
+        </div>
+
+        <div className={`flex-shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-bold font-mono ${
+          alreadyAdded
+            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+            : 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'
+        }`}>
+          {alreadyAdded ? (
+            <>
+              <Check className="w-3.5 h-3.5 text-emerald-400" />
+              <span className="hidden xs:inline">Added</span>
+            </>
+          ) : isSameCurrent ? (
+            <>
+              <Check className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Active</span>
+            </>
+          ) : isAddMode ? (
+            <>
+              <Plus className="w-3.5 h-3.5" />
+              <span className="hidden xs:inline">Add</span>
+            </>
+          ) : (
+            <>
+              <ArrowLeftRight className="w-3.5 h-3.5" />
+              <span className="hidden xs:inline">Swap</span>
+            </>
+          )}
+        </div>
+      </button>
+    );
   };
 
   return (
@@ -188,16 +315,20 @@ export const SwapSubjectModal: React.FC<SwapSubjectModalProps> = ({
       <div className="flex items-start justify-between gap-3 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-white/10 bg-obsidian-850/95 flex-shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/40 flex items-center justify-center text-cyan-400 shadow-[0_0_15px_rgba(6,182,212,0.25)] flex-shrink-0">
-            <ArrowLeftRight className="w-4 h-4 sm:w-5 sm:h-5" />
+            {isAddMode ? <Plus className="w-4 h-4 sm:w-5 sm:h-5" /> : <ArrowLeftRight className="w-4 h-4 sm:w-5 sm:h-5" />}
           </div>
           <div className="min-w-0">
             <h1 id="swap-subject-title" className="text-sm sm:text-lg font-bold text-white flex items-center gap-2 flex-wrap">
-              <span>Swap Cross-Class Subject</span>
+              <span>{isAddMode ? `Add Subject to Sem ${currentSemester}` : 'Swap Cross-Class Subject'}</span>
               <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-800/60">
                 Batch &apos;{batchYear}
               </span>
             </h1>
-            {targetCourse && (
+            {isAddMode ? (
+              <p className="text-[11px] sm:text-xs text-slate-400 truncate mt-0.5">
+                Quick-pick from adjacent semesters ({adjacentSems.map(s => `Sem ${s}`).join(' / ')}) or search all BE CSE subjects.
+              </p>
+            ) : targetCourse && (
               <p className="text-[11px] sm:text-xs text-slate-400 truncate mt-0.5">
                 Replacing <span className="font-mono text-cyan-300 font-semibold">{targetCourse.code}</span> • {targetCourse.name}
               </p>
@@ -244,7 +375,12 @@ export const SwapSubjectModal: React.FC<SwapSubjectModalProps> = ({
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           {SEMESTER_FILTERS.map((sf) => {
             const active = semFilter === sf;
-            const label = sf === 'ALL' ? `All (${MASTER_CSE_CATALOG.length})` : `Sem ${sf}`;
+            const label =
+              sf === 'ALL'
+                ? `All (${MASTER_CSE_CATALOG.length})`
+                : sf === 'ADJACENT'
+                ? `Adjacent (${adjacentSems.map(s => `S${s}`).join('/')})`
+                : `Sem ${sf}`;
             return (
               <button
                 key={String(sf)}
@@ -253,6 +389,8 @@ export const SwapSubjectModal: React.FC<SwapSubjectModalProps> = ({
                 className={`min-h-[36px] sm:min-h-[30px] px-2.5 sm:px-3 py-1 rounded-full text-[11px] font-mono font-semibold whitespace-nowrap border transition-all flex-shrink-0 touch-manipulation ${
                   active
                     ? 'bg-cyan-950 text-cyan-300 border-cyan-500/60 shadow-[0_0_10px_rgba(6,182,212,0.2)]'
+                    : sf === 'ADJACENT'
+                    ? 'bg-amber-950/40 text-amber-300 border-amber-500/35 hover:text-white'
                     : sf === currentSemester
                     ? 'bg-indigo-950/40 text-indigo-300 border-indigo-500/30 hover:text-white'
                     : 'bg-obsidian-850 text-slate-400 border-white/10 hover:text-slate-200'
@@ -267,67 +405,33 @@ export const SwapSubjectModal: React.FC<SwapSubjectModalProps> = ({
 
       {/* Catalog Results List */}
       <div className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-2 overscroll-contain">
+        {/* Pinned Adjacent Semester Suggestions when viewing All without active search */}
+        {semFilter === 'ALL' && !query.trim() && suggestedAdjacent.length > 0 && (
+          <div className="mb-3 space-y-2 pb-3 border-b border-white/10">
+            <div className="flex items-center justify-between gap-2 px-1">
+              <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                <span>Suggested from Adjacent {adjacentSems.length === 1 ? `Sem ${adjacentSems[0]}` : `Sems ${adjacentSems.join(' & ')}`}</span>
+              </span>
+              <span className="text-[10px] font-mono text-slate-400">
+                {suggestedAdjacent.length} available
+              </span>
+            </div>
+            <div className="space-y-1.5">
+              {suggestedAdjacent.map((item) => renderSubjectOption(item, 'adj'))}
+            </div>
+          </div>
+        )}
+
         {filteredCatalog.length > 0 ? (
-          filteredCatalog.map((item) => {
-            const formattedCode = formatCourseCode(item.baseCode, batchYear);
-            const isSameCurrent =
-              targetCourse &&
-              targetCourse.code.toUpperCase() === formattedCode.toUpperCase() &&
-              targetCourse.name.toLowerCase() === item.name.toLowerCase();
-
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleSelectSubject(item)}
-                className={`w-full min-h-[56px] p-3 rounded-xl border text-left transition-all flex items-center justify-between gap-2.5 touch-manipulation active:scale-[0.99] ${
-                  isSameCurrent
-                    ? 'bg-cyan-950/35 border-cyan-500/50'
-                    : 'bg-obsidian-850/70 hover:bg-obsidian-800 border-white/10 hover:border-cyan-500/40'
-                }`}
-              >
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="font-mono text-xs font-bold text-white px-2 py-0.5 rounded bg-white/[0.07] border border-white/10">
-                      {formattedCode}
-                    </span>
-                    <span className="font-mono text-[11px] font-bold text-cyan-300 px-1.5 py-0.5 rounded bg-cyan-950/50 border border-cyan-800/40">
-                      {item.credits.toFixed(1)} Cr
-                    </span>
-                    <span className={`text-[9px] font-mono font-bold uppercase px-1.5 py-0.5 rounded border ${getTypeBadgeStyle(item.defaultType)}`}>
-                      {getTypeLabel(item.defaultType)}
-                    </span>
-                    <span className="text-[10px] font-mono text-slate-400">
-                      Sem {SEMESTER_METADATA[item.defaultSemester].roman}
-                    </span>
-                    {item.batchNote && (
-                      <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-indigo-950/70 text-indigo-300 border border-indigo-500/30">
-                        {item.batchNote}
-                      </span>
-                    )}
-                  </div>
-
-                  <p className="text-xs sm:text-sm font-semibold text-slate-100 leading-snug break-words">
-                    {item.name}
-                  </p>
-                </div>
-
-                <div className="flex-shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 text-[11px] font-bold font-mono">
-                  {isSameCurrent ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>Active</span>
-                    </>
-                  ) : (
-                    <>
-                      <ArrowLeftRight className="w-3.5 h-3.5" />
-                      <span className="hidden xs:inline">Swap</span>
-                    </>
-                  )}
-                </div>
-              </button>
-            );
-          })
+          <>
+            {semFilter === 'ALL' && !query.trim() && suggestedAdjacent.length > 0 && (
+              <div className="px-1 pt-0.5 text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">
+                All BE CSE Subjects (Sem 1–8)
+              </div>
+            )}
+            {filteredCatalog.map((item) => renderSubjectOption(item, 'cat'))}
+          </>
         ) : (
           <div className="py-10 px-4 text-center space-y-2.5">
             <BookOpen className="w-8 h-8 text-slate-500 mx-auto" />
@@ -343,7 +447,11 @@ export const SwapSubjectModal: React.FC<SwapSubjectModalProps> = ({
       <div className="px-4 sm:px-6 py-3 border-t border-white/10 bg-obsidian-850/95 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 flex-shrink-0">
         <span className="text-[11px] text-slate-400 flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5 text-cyan-400 flex-shrink-0" />
-          <span>Swapping replaces the slot with exact CU credits &amp; assessment components.</span>
+          <span>
+            {isAddMode
+              ? 'Adding loads exact CU credits & assessment components for this semester.'
+              : 'Swapping replaces the slot with exact CU credits & assessment components.'}
+          </span>
         </span>
 
         <button

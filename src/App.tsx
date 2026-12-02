@@ -106,6 +106,7 @@ export const App: React.FC = () => {
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isTrackModalOpen, setIsTrackModalOpen] = useState(false);
   const [isAddCustomCourseOpen, setIsAddCustomCourseOpen] = useState(false);
+  const [isAddSubjectModalOpen, setIsAddSubjectModalOpen] = useState(false);
   const [editingCourse, setEditingCourse] = useState<Course | null>(null);
   const [swapTargetCourse, setSwapTargetCourse] = useState<Course | null>(null);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
@@ -370,10 +371,25 @@ export const App: React.FC = () => {
     });
   }, [batchYear]);
 
+  const handleAddCatalogCourse = useCallback((subject: CatalogSubject) => {
+    const newCourse = createCourseFromCatalog(subject, batchYear, undefined, false);
+    setCourses(prev => {
+      const exists = prev.some(
+        c => c.code.toUpperCase() === newCourse.code.toUpperCase() && c.name.toLowerCase() === newCourse.name.toLowerCase()
+      );
+      return exists ? prev : [...prev, newCourse];
+    });
+    if (currentSemester === 5) {
+      setCurrentTrackId('custom');
+    }
+  }, [batchYear, currentSemester]);
+
   const handleAddCourse = useCallback((newCourse: Course) => {
     setCourses(prev => [...prev, newCourse]);
-    setCurrentTrackId('custom');
-  }, []);
+    if (currentSemester === 5) {
+      setCurrentTrackId('custom');
+    }
+  }, [currentSemester]);
 
   const handleUpdateCourse = useCallback((updatedCourse: Course) => {
     setCourses(prev => prev.map(c => c.id === updatedCourse.id ? updatedCourse : c));
@@ -442,7 +458,7 @@ export const App: React.FC = () => {
         onSelectBatch={handleSelectBatch}
         onSelectSemester={handleSelectSemester}
         onOpenTrackModal={() => setIsTrackModalOpen(true)}
-        onOpenAddCustomCourse={() => setIsAddCustomCourseOpen(true)}
+        onOpenAddCustomCourse={() => setIsAddSubjectModalOpen(true)}
         onOpenForecaster={() => setIsForecasterOpen(true)}
         onOpenPasteModal={() => setIsPasteModalOpen(true)}
         onOpenExportModal={() => setIsExportModalOpen(true)}
@@ -576,11 +592,11 @@ export const App: React.FC = () => {
             </span>
             <button
               type="button"
-              onClick={() => setIsAddCustomCourseOpen(true)}
+              onClick={() => setIsAddSubjectModalOpen(true)}
               className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-900/50 to-violet-900/50 hover:from-indigo-800/60 hover:to-violet-800/60 text-indigo-200 border border-indigo-500/30 text-xs font-semibold flex items-center gap-1.5 transition-all shadow-[0_0_10px_rgba(99,102,241,0.15)] min-h-[36px]"
             >
               <Plus className="w-3.5 h-3.5 text-indigo-400" />
-              <span>+ Add Custom Subject</span>
+              <span>Add Subject</span>
             </button>
           </div>
         </div>
@@ -816,6 +832,8 @@ export const App: React.FC = () => {
           onClaimAllAttendance={handleClaimAllAttendance}
           onOpenEditCourse={(c) => setEditingCourse(c)}
           onOpenSwapSubject={(c) => setSwapTargetCourse(c)}
+          onOpenAddSubject={() => setIsAddSubjectModalOpen(true)}
+          onDeleteCourse={handleDeleteCourse}
           onConvertCourseMode={handleConvertCourseMode}
           globalCutoffs={globalCutoffs}
           onSaveCustomCutoffs={handleSaveCustomCutoffs}
@@ -915,14 +933,20 @@ export const App: React.FC = () => {
         onDeleteCourse={handleDeleteCourse}
       />
 
-      {/* Cross-Class Subject Swapper Modal */}
+      {/* Cross-Class Subject Swapper & Catalog Adder Modal */}
       <SwapSubjectModal
-        isOpen={!!swapTargetCourse}
+        isOpen={!!swapTargetCourse || isAddSubjectModalOpen}
+        mode={swapTargetCourse ? 'swap' : 'add'}
         targetCourse={swapTargetCourse}
+        existingCourses={courses}
         batchYear={batchYear}
         currentSemester={currentSemester}
-        onClose={() => setSwapTargetCourse(null)}
+        onClose={() => {
+          setSwapTargetCourse(null);
+          setIsAddSubjectModalOpen(false);
+        }}
         onSwapCourse={handleSwapCourse}
+        onAddCatalogCourse={handleAddCatalogCourse}
         onOpenAddCustomCourse={() => setIsAddCustomCourseOpen(true)}
       />
 
