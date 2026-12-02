@@ -2,11 +2,8 @@ import React from 'react';
 import { 
   AlertTriangle, 
   Award, 
-  CheckCircle2, 
   Layers, 
-  TrendingUp, 
   ShieldCheck, 
-  Sparkles,
   Info
 } from 'lucide-react';
 import { BatchYear, SemesterCalculation, CgpaForecast, SemesterId } from '../types';
@@ -14,18 +11,16 @@ import { SEMESTER_METADATA } from '../data/cseCatalog';
 
 interface MissionControlHeaderProps {
   calc: SemesterCalculation;
-  cgpaForecast: CgpaForecast;
+  cgpaForecast?: CgpaForecast;
   currentSemester?: SemesterId;
   batchYear?: BatchYear;
-  onOpenForecaster: () => void;
+  onOpenForecaster?: () => void;
 }
 
 export const MissionControlHeader: React.FC<MissionControlHeaderProps> = ({
   calc,
-  cgpaForecast,
   currentSemester = 5,
   batchYear = '24',
-  onOpenForecaster,
 }) => {
   const semMeta = SEMESTER_METADATA[currentSemester];
   const { sgpa, totalGradedCredits, totalEarnedGradePoints, hasBacklog, backlogCourses, totalInternalEarned, totalInternalMax, overallInternalPercentage } = calc;
@@ -175,7 +170,39 @@ export const MissionControlHeader: React.FC<MissionControlHeaderProps> = ({
 
         {/* 2-Column Compact Metric Row */}
         <div className="grid grid-cols-2 gap-2.5">
-          {/* Tile A: Weighted Internals */}
+          {/* Tile A: Graded Credits */}
+          <div className="glass-card rounded-2xl p-3 flex flex-col justify-between border-white/10">
+            <div>
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase flex items-center gap-1">
+                  <Layers className="w-3 h-3 text-indigo-400 flex-shrink-0" />
+                  <span>Credits</span>
+                </span>
+                <span className="text-[9px] font-mono text-indigo-300 bg-indigo-950/60 px-1.5 py-0.2 rounded border border-indigo-800/40">
+                  S{semMeta.id}
+                </span>
+              </div>
+              <div className="mt-1.5 flex items-baseline gap-1">
+                <span className="text-2xl font-bold font-mono text-white">
+                  {totalGradedCredits.toFixed(1)}
+                </span>
+                <span className="text-[11px] font-mono text-slate-400">
+                  / {Math.max(totalGradedCredits, semMeta.targetCredits).toFixed(0)}
+                </span>
+              </div>
+              <div className="mt-1.5 w-full bg-obsidian-800 h-1.5 rounded-full overflow-hidden border border-white/5">
+                <div
+                  className="h-full bg-gradient-to-r from-indigo-500 to-cyan-400 rounded-full"
+                  style={{ width: `${Math.min(100, (totalGradedCredits / Math.max(1, Math.max(totalGradedCredits, semMeta.targetCredits))) * 100)}%` }}
+                />
+              </div>
+            </div>
+            <div className="mt-2 text-[10px] text-slate-400 font-mono truncate">
+              Active in SGPA
+            </div>
+          </div>
+
+          {/* Tile B: Weighted Internals */}
           <div className="glass-card rounded-2xl p-3 flex flex-col justify-between border-white/10">
             <div>
               <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase flex items-center gap-1">
@@ -196,47 +223,16 @@ export const MissionControlHeader: React.FC<MissionControlHeaderProps> = ({
               {totalInternalEarned.toFixed(1)} / {totalInternalMax.toFixed(1)} wt
             </div>
           </div>
-
-          {/* Tile B: CGPA Shift */}
-          <div 
-            onClick={onOpenForecaster}
-            className="glass-card rounded-2xl p-3 flex flex-col justify-between border-cyan-500/20 active:border-cyan-500/50 cursor-pointer active:scale-98"
-          >
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase flex items-center gap-1">
-                  <TrendingUp className="w-3 h-3 text-cyan-400 flex-shrink-0" />
-                  <span>CGPA Shift</span>
-                </span>
-                <span className="text-[9px] text-cyan-400 font-sans">Open →</span>
-              </div>
-              <div className="mt-1.5 flex items-baseline gap-1.5">
-                <span className="text-2xl font-bold font-mono text-white">
-                  {cgpaForecast.predictedCgpa.toFixed(2)}
-                </span>
-                <span className={`px-1 py-0.2 rounded font-bold font-mono text-[9px] ${
-                  isUnentered 
-                    ? 'bg-obsidian-800 text-slate-400' 
-                    : cgpaForecast.cgpaDelta >= 0 ? 'bg-emerald-950/80 text-emerald-400' : 'bg-rose-950/80 text-rose-400'
-                }`}>
-                  {isUnentered ? '±0.0' : cgpaForecast.cgpaDelta >= 0 ? `+${cgpaForecast.cgpaDelta.toFixed(2)}` : cgpaForecast.cgpaDelta.toFixed(2)}
-                </span>
-              </div>
-            </div>
-            <div className="mt-2 text-[10px] text-slate-400 font-mono truncate">
-              From {cgpaForecast.previousCgpa.toFixed(2)} baseline
-            </div>
-          </div>
         </div>
       </div>
 
       {/* ============================================================== */}
-      {/* DESKTOP BENTO GRID HERO (>= 768px - hidden md:grid)            */}
+      {/* DESKTOP BENTO GRID HERO (>= 768px - 3 Balanced Cards 5:4:3)    */}
       {/* ============================================================== */}
-      <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-12 gap-4">
+      <div className="hidden md:grid md:grid-cols-12 gap-4">
         
         {/* Bento 1: Real-Time SGPA Gauge (5 cols) */}
-        <div className={`lg:col-span-5 glass-card rounded-2xl p-4 sm:p-6 relative overflow-hidden flex flex-col justify-between ${sgpaTheme.glow} ${sgpaTheme.border} transition-all`}>
+        <div className={`md:col-span-5 glass-card rounded-2xl p-4 sm:p-6 relative overflow-hidden flex flex-col justify-between ${sgpaTheme.glow} ${sgpaTheme.border} transition-all`}>
           <div className="absolute -top-12 -right-12 w-48 h-48 bg-gradient-to-br from-cyan-500/10 to-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
 
           <div>
@@ -269,8 +265,8 @@ export const MissionControlHeader: React.FC<MissionControlHeaderProps> = ({
           </div>
         </div>
 
-        {/* Bento 2: Graded Credits Breakdown (3 cols) */}
-        <div className="lg:col-span-3 glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+        {/* Bento 2: Graded Credits Breakdown (4 cols) */}
+        <div className="md:col-span-4 glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold tracking-wider text-slate-400 uppercase flex items-center gap-1.5">
@@ -313,25 +309,28 @@ export const MissionControlHeader: React.FC<MissionControlHeaderProps> = ({
 
           <div className="mt-3 text-[11px] text-slate-400 flex items-center gap-1">
             <Info className="w-3.5 h-3.5 text-slate-500 flex-shrink-0" />
-            <span>Use "Exclude" on any card to omit it from SGPA.</span>
+            <span>Use &quot;Exclude&quot; on any card to omit it from SGPA.</span>
           </div>
         </div>
 
-        {/* Bento 3: Weighted Internal Performance Meter (2 cols) */}
-        <div className="lg:col-span-2 glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+        {/* Bento 3: Weighted Internal Performance Meter (3 cols) */}
+        <div className="md:col-span-3 glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold tracking-wider text-slate-400 uppercase flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-emerald-400" />
                 Internals
               </span>
+              <span className="text-[10px] font-mono text-emerald-300/90 bg-emerald-950/50 px-2 py-0.5 rounded border border-emerald-500/25">
+                Weighted
+              </span>
             </div>
 
             <div className="mt-4">
-              <div className="text-3xl font-bold font-mono text-emerald-400">
+              <div className="text-4xl font-bold font-mono text-emerald-400">
                 {isUnentered ? '0.0%' : `${overallInternalPercentage.toFixed(1)}%`}
               </div>
-              <p className="text-xs text-slate-300 mt-1 font-mono">
+              <p className="text-xs text-slate-300 mt-1.5 font-mono whitespace-nowrap">
                 {totalInternalEarned.toFixed(1)} / {totalInternalMax.toFixed(1)} wt secured
               </p>
               <span className="text-[10px] text-slate-500 font-mono block mt-0.5">
@@ -361,43 +360,6 @@ export const MissionControlHeader: React.FC<MissionControlHeaderProps> = ({
             ) : (
               <span className="text-amber-400 font-medium">Target higher externals to boost grade</span>
             )}
-          </div>
-        </div>
-
-        {/* Bento 4: Cumulative CGPA Quick Forecaster (2 cols) */}
-        <div 
-          onClick={onOpenForecaster}
-          className="lg:col-span-2 glass-card glass-card-hover rounded-2xl p-4 sm:p-5 flex flex-col justify-between cursor-pointer border-cyan-500/20 hover:border-cyan-500/50"
-        >
-          <div>
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold tracking-wider text-slate-400 uppercase flex items-center gap-1.5">
-                <TrendingUp className="w-4 h-4 text-cyan-400" />
-                CGPA Shift
-              </span>
-              <span className="text-[10px] text-cyan-400 underline font-sans">Open</span>
-            </div>
-
-            <div className="mt-4">
-              <div className="text-3xl font-bold font-mono text-white">
-                {cgpaForecast.predictedCgpa.toFixed(2)}
-              </div>
-              <div className="flex items-center gap-1.5 mt-1 font-mono text-xs">
-                <span className="text-slate-400">From {cgpaForecast.previousCgpa.toFixed(2)}</span>
-                <span className={`px-1.5 py-0.2 rounded font-bold text-[11px] ${
-                  isUnentered 
-                    ? 'bg-obsidian-800 text-slate-400' 
-                    : cgpaForecast.cgpaDelta >= 0 ? 'bg-emerald-950/80 text-emerald-400' : 'bg-rose-950/80 text-rose-400'
-                }`}>
-                  {isUnentered ? '±0.00' : cgpaForecast.cgpaDelta >= 0 ? `+${cgpaForecast.cgpaDelta.toFixed(2)}` : cgpaForecast.cgpaDelta.toFixed(2)}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-3 text-[11px] text-slate-400 flex items-center justify-between">
-            <span>Cumulative Forecast</span>
-            <span className="text-slate-200 font-mono">→</span>
           </div>
         </div>
 
