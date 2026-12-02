@@ -42,21 +42,47 @@ export const SEMESTER_METADATA: Record<SemesterId, SemesterMetaInfo> = {
 };
 
 /**
- * Strip leading 2-digit batch year prefix ('24' or '25') from standard CU codes.
+ * Academic Session Year & Automatic Batch Resolution
+ * Academic session runs July (month >= 6) through June of the following year:
+ * - Sem 1 & 2 -> Academic Start Year (e.g., Batch '26 in 2026-27, '27 in 2027-28)
+ * - Sem 3 & 4 -> Start Year - 1      (e.g., Batch '25 in 2026-27, '26 in 2027-28)
+ * - Sem 5 & 6 -> Start Year - 2      (e.g., Batch '24 in 2026-27, '25 in 2027-28)
+ * - Sem 7 & 8 -> Start Year - 3      (e.g., Batch '23 in 2026-27, '24 in 2027-28)
  */
-export function stripBatchPrefix(code: string): string {
-  return code.trim().toUpperCase().replace(/^(?:24|25)(?=[A-Z]{2,3}[-_]?)/, '');
+export function getAcademicStartYear(date: Date = new Date()): number {
+  const year = date.getFullYear();
+  const month = date.getMonth(); // 0 = Jan, 6 = Jul
+  return month >= 6 ? year : year - 1;
+}
+
+export function getDefaultBatchForSemester(semester: SemesterId, date: Date = new Date()): BatchYear {
+  const academicStartYear = getAcademicStartYear(date);
+  const yearOffset = Math.floor((semester - 1) / 2);
+  const admissionYear = academicStartYear - yearOffset;
+  return String(admissionYear % 100).padStart(2, '0');
+}
+
+export function getActiveBatches(date: Date = new Date()): BatchYear[] {
+  const academicStartYear = getAcademicStartYear(date);
+  return [0, 1, 2, 3].map((offset) => String((academicStartYear - offset) % 100).padStart(2, '0'));
 }
 
 /**
- * Year-agnostic normalized lookup key (e.g. '24CSH-301', '25CSH-301', 'CSH-301' -> 'csh301').
+ * Strip leading 2-digit batch year prefix (e.g. '23', '24', '25', '26', '27') from standard CU codes.
+ */
+export function stripBatchPrefix(code: string): string {
+  return code.trim().toUpperCase().replace(/^\d{2}(?=[A-Z]{2,3}[-_]?)/, '');
+}
+
+/**
+ * Year-agnostic normalized lookup key (e.g. '24CSH-301', '26CSH-301', 'CSH-301' -> 'csh301').
  */
 export function toYearAgnosticKey(code: string): string {
   return stripBatchPrefix(code).toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
 /**
- * Format a year-agnostic base code with the selected BatchYear ('24' | '25').
+ * Format a year-agnostic base code with the selected BatchYear (e.g. '23', '24', '25', '26', '27').
  * Generic elective/slot identifiers like PE-2, PE-3, OE-1, GP-2 stay unprefixed.
  */
 export function formatCourseCode(baseCode: string, batchYear: BatchYear): string {
@@ -351,10 +377,10 @@ export function getCoursesForSemester(
       return sem5Courses;
     }
 
-    // Batch '25: format standard codes cleanly with '25' prefix while preserving everything else
+    // Format standard codes cleanly with active batch prefix while preserving everything else
     return sem5Courses.map(c => ({
       ...c,
-      code: formatCourseCode(c.code, '25'),
+      code: formatCourseCode(c.code, batchYear),
     }));
   }
 
@@ -383,7 +409,7 @@ export function applyBatchYearToCourses(courses: Course[], batchYear: BatchYear)
  * Lookup catalog subject by year-agnostic code or partial name (used by CUIMS auto-discovery parser).
  */
 export function findCatalogSubjectByLine(line: string): CatalogSubject | null {
-  const codeMatch = line.match(/(?:\b(?:24|25)?[a-z]{2,3}[-_]?(?:\d{3}|[234]xx|xxx)\b|\b(?:pe|oe|gp)[-_]?[a-z0-9]+\b)/i);
+  const codeMatch = line.match(/(?:\b(?:\d{2})?[a-z]{2,3}[-_]?(?:\d{3}|[234]xx|xxx)\b|\b(?:pe|oe|gp)[-_]?[a-z0-9]+\b)/i);
   if (codeMatch) {
     const key = toYearAgnosticKey(codeMatch[0]);
     const exactBase = MASTER_CSE_CATALOG.find(item => toYearAgnosticKey(item.baseCode) === key);

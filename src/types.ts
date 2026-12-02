@@ -1,6 +1,6 @@
 export type SemesterId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
-export type BatchYear = '24' | '25';
+export type BatchYear = string;
 
 export type CourseType = 'Practical' | 'Theory' | 'Hybrid' | 'ContinuousEvaluation' | 'DirectGrade';
 

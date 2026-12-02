@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { BatchYear, CurveMode, CohortTrackId, SemesterId } from '../types';
 import { COHORT_TRACKS_INFO } from '../data/courses';
-import { SEMESTER_METADATA } from '../data/cseCatalog';
+import { SEMESTER_METADATA, getActiveBatches } from '../data/cseCatalog';
 
 interface NavbarProps {
   curveMode: CurveMode;
@@ -62,6 +62,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const currentTrack = COHORT_TRACKS_INFO.find(t => t.id === currentTrackId) || COHORT_TRACKS_INFO[0];
   const semMeta = SEMESTER_METADATA[currentSemester];
+  const activeBatches = getActiveBatches();
 
   return (
     <header className="sticky top-0 z-[60] w-full max-w-[100vw] overflow-x-hidden border-b border-white/[0.08] bg-obsidian-950/95 backdrop-blur-xl transition-all select-none">
@@ -94,16 +95,21 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Batch + Semester Selector Pill (Compact on Mobile, Interactive on all screens) */}
           {onSelectSemester && (
-            <div className="flex items-center gap-0.5 px-1.5 sm:px-2 py-0.5 rounded-xl bg-obsidian-900 border border-white/10 text-[10px] sm:text-xs font-mono flex-shrink-0">
+            <div className="flex items-center gap-0.5 px-1 sm:px-1.5 py-0.5 rounded-xl bg-obsidian-900 border border-white/10 text-[10px] sm:text-xs font-mono flex-shrink-0">
               {onSelectBatch && (
-                <button
-                  type="button"
-                  onClick={() => onSelectBatch(batchYear === '24' ? '25' : '24')}
-                  title={`Switch Batch Year (Currently '${batchYear} Batch)`}
-                  className="px-1 sm:px-1.5 py-0.5 rounded-md bg-indigo-950/70 hover:bg-indigo-900/70 text-indigo-300 border border-indigo-500/30 font-bold transition-colors touch-manipulation"
+                <select
+                  value={batchYear}
+                  onChange={(e) => onSelectBatch(e.target.value)}
+                  aria-label="Select Admission Batch"
+                  title="Select Admission Batch Year"
+                  className="px-1 py-0.5 rounded-md bg-indigo-950/70 hover:bg-indigo-900/70 text-indigo-300 border border-indigo-500/30 font-bold focus:outline-none cursor-pointer"
                 >
-                  &apos;{batchYear}
-                </button>
+                  {activeBatches.map((b) => (
+                    <option key={b} value={b} className="bg-obsidian-900 text-slate-100">
+                      &apos;{b}
+                    </option>
+                  ))}
+                </select>
               )}
               <select
                 value={currentSemester}

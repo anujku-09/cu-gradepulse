@@ -36,7 +36,7 @@ import {
 import { BatchYear, Course, CourseResult, GradeLevel, CurveMode, GradeCutoffs, CohortTrackId, CourseType, SemesterId } from '../types';
 import { GRADE_COLORS, GRADE_POINTS } from '../utils/gradeCalculations';
 import { COHORT_TRACKS_INFO } from '../data/courses';
-import { SEMESTER_METADATA, stripBatchPrefix } from '../data/cseCatalog';
+import { SEMESTER_METADATA, getActiveBatches, getDefaultBatchForSemester, stripBatchPrefix } from '../data/cseCatalog';
 import { CourseRegexPasteBox } from './CourseRegexPasteBox';
 import { MicroTooltip } from './MicroTooltip';
 
@@ -576,7 +576,7 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                 </p>
               </div>
 
-              {/* BATCH YEAR ('24 / '25) & SEMESTER (1–8) SELECTOR */}
+              {/* BATCH YEAR & SEMESTER (1–8) AUTO-MAPPED SELECTOR */}
               {(onSelectBatch || onSelectSemester) && (
                 <div className="mb-5 p-3 rounded-xl bg-obsidian-900/90 border border-white/10 space-y-3 text-left">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -585,21 +585,21 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                     </span>
 
                     {onSelectBatch && (
-                      <div className="inline-flex items-center p-0.5 rounded-xl bg-obsidian-950 border border-white/10 self-start sm:self-auto">
-                        {(['24', '25'] as BatchYear[]).map((b) => {
+                      <div className="inline-flex items-center flex-wrap gap-1 p-0.5 rounded-xl bg-obsidian-950 border border-white/10 self-start sm:self-auto">
+                        {getActiveBatches().map((b) => {
                           const active = batchYear === b;
                           return (
                             <button
                               key={b}
                               type="button"
                               onClick={() => onSelectBatch(b)}
-                              className={`min-h-[38px] sm:min-h-[30px] px-3 py-1 rounded-lg text-xs font-mono font-bold transition-all touch-manipulation ${
+                              className={`min-h-[38px] sm:min-h-[30px] px-2.5 py-1 rounded-lg text-xs font-mono font-bold transition-all touch-manipulation ${
                                 active
                                   ? 'bg-gradient-to-r from-cyan-500/25 to-indigo-500/25 text-cyan-300 border border-cyan-500/50 shadow-[0_0_10px_rgba(6,182,212,0.2)]'
                                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
                               }`}
                             >
-                              Batch &apos;{b}
+                              &apos;{b}
                             </button>
                           );
                         })}
@@ -612,12 +612,13 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                       {([1, 2, 3, 4, 5, 6, 7, 8] as SemesterId[]).map((s) => {
                         const active = currentSemester === s;
                         const meta = SEMESTER_METADATA[s];
+                        const autoBatch = getDefaultBatchForSemester(s);
                         return (
                           <button
                             key={s}
                             type="button"
                             onClick={() => onSelectSemester(s)}
-                            className={`min-h-[44px] sm:min-h-[40px] px-1.5 py-1.5 rounded-xl border text-center transition-all flex flex-col items-center justify-center touch-manipulation active:scale-95 ${
+                            className={`min-h-[46px] sm:min-h-[42px] px-1 py-1.5 rounded-xl border text-center transition-all flex flex-col items-center justify-center touch-manipulation active:scale-95 ${
                               active
                                 ? 'bg-cyan-950/80 border-cyan-400 text-cyan-300 shadow-[0_0_12px_rgba(6,182,212,0.25)] ring-1 ring-cyan-500/40'
                                 : 'bg-obsidian-850/70 border-white/10 text-slate-300 hover:border-white/25 hover:text-white'
@@ -627,7 +628,7 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                               Sem {s}
                             </span>
                             <span className="text-[9px] font-mono text-slate-400 leading-tight mt-0.5">
-                              {meta.targetCredits} Cr
+                              &apos;{autoBatch} • {meta.targetCredits}Cr
                             </span>
                           </button>
                         );

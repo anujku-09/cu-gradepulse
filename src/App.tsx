@@ -34,7 +34,9 @@ import {
   SEMESTER_METADATA,
   applyBatchYearToCourses,
   createCourseFromCatalog,
-  getCoursesForSemester
+  getActiveBatches,
+  getCoursesForSemester,
+  getDefaultBatchForSemester
 } from './data/cseCatalog';
 import { DetectedUnloadedCourse } from './utils/cuimsParser';
 import { CURVE_PRESETS, calculateSemester, calculateCgpaForecast } from './utils/gradeCalculations';
@@ -67,10 +69,13 @@ export const App: React.FC = () => {
     } catch (e) {}
   }, []);
 
-  // 1. Course, Batch, Semester & Track State (Starts fresh on Batch '24, Sem V, General CSE Set F)
-  const [batchYear, setBatchYear] = useState<BatchYear>('24');
+  // 1. Course, Batch, Semester & Track State (Auto-resolves Batch from Academic Session; Sem 5 -> '24 in 2026-27)
+  const activeBatches = useMemo(() => getActiveBatches(), []);
   const [currentSemester, setCurrentSemester] = useState<SemesterId>(5);
-  const [courses, setCourses] = useState<Course[]>(INITIAL_BLANK_COURSES);
+  const [batchYear, setBatchYear] = useState<BatchYear>(() => getDefaultBatchForSemester(5));
+  const [courses, setCourses] = useState<Course[]>(() =>
+    getCoursesForSemester(5, getDefaultBatchForSemester(5), 'general', false)
+  );
   const [currentTrackId, setCurrentTrackId] = useState<CohortTrackId>('general');
 
   // 2. View Mode (Simple vs Detailed)
@@ -314,7 +319,7 @@ export const App: React.FC = () => {
     setCurrentTrackId(newTrackId);
     setCourses(prev => {
       const switched = switchTrackPreservingMarks(prev, newTrackId);
-      return batchYear === '25' ? applyBatchYearToCourses(switched, '25') : switched;
+      return batchYear === '24' ? switched : applyBatchYearToCourses(switched, batchYear);
     });
   }, [batchYear]);
 
@@ -324,12 +329,14 @@ export const App: React.FC = () => {
   }, []);
 
   const handleSelectSemester = useCallback((newSem: SemesterId) => {
+    const resolvedBatch = getDefaultBatchForSemester(newSem);
     setCurrentSemester(newSem);
+    setBatchYear(resolvedBatch);
     setFilterGroup('ALL');
     setSearchQuery('');
     const trackForSem = newSem === 5 ? currentTrackId : 'general';
-    setCourses(getCoursesForSemester(newSem, batchYear, trackForSem, false));
-  }, [batchYear, currentTrackId]);
+    setCourses(getCoursesForSemester(newSem, resolvedBatch, trackForSem, false));
+  }, [currentTrackId]);
 
   const handleSwapCourse = useCallback((targetCourseId: string, replacement: CatalogSubject) => {
     setCourses(prev => prev.map(c => {
@@ -515,14 +522,19 @@ export const App: React.FC = () => {
           <div className="flex items-center justify-between sm:justify-start gap-2 flex-wrap">
             {/* Batch & Semester Switcher */}
             <div className="flex items-center gap-1 bg-obsidian-900/90 border border-white/10 rounded-xl p-1">
-              <button
-                type="button"
-                onClick={() => handleSelectBatch(batchYear === '24' ? '25' : '24')}
-                className="px-2 py-1 rounded-lg bg-indigo-950/70 hover:bg-indigo-900/70 text-indigo-300 border border-indigo-500/30 text-[11px] font-mono font-bold transition-colors"
-                title="Toggle Batch '24 / '25"
+              <select
+                value={batchYear}
+                onChange={(e) => handleSelectBatch(e.target.value)}
+                aria-label="Dashboard Batch Year Selector"
+                title="Select Admission Batch Year"
+                className="px-2 py-1 rounded-lg bg-indigo-950/70 hover:bg-indigo-900/70 text-indigo-300 border border-indigo-500/30 text-[11px] font-mono font-bold focus:outline-none cursor-pointer"
               >
-                Batch &apos;{batchYear}
-              </button>
+                {activeBatches.map((b) => (
+                  <option key={b} value={b} className="bg-obsidian-900 text-slate-100">
+                    Batch &apos;{b}
+                  </option>
+                ))}
+              </select>
               <select
                 value={currentSemester}
                 onChange={(e) => handleSelectSemester(Number(e.target.value) as SemesterId)}

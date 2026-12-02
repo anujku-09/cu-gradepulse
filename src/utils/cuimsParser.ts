@@ -44,7 +44,7 @@ export interface ParseResult {
   detectedUnloadedCourses: DetectedUnloadedCourse[];
 }
 
-const COURSE_CODE_REGEX = /(?:\b(?:24|25)?[a-z]{2,3}[-_]?(?:\d{3}|[234]xx|xxx)\b|\b(?:pe|oe|gp)[-_]?[a-z0-9]+\b)/i;
+const COURSE_CODE_REGEX = /(?:\b(?:\d{2})?[a-z]{2,3}[-_]?(?:\d{3}|[234]xx|xxx)\b|\b(?:pe|oe|gp)[-_]?[a-z0-9]+\b)/i;
 
 /**
  * Robust matcher that checks if a line corresponds to an assessment component.
