@@ -57,6 +57,7 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
 }) => {
   const [isAccordionOpen, setIsAccordionOpen] = useState(false);
   const [showRegexBox, setShowRegexBox] = useState(false);
+  const [showLockBar, setShowLockBar] = useState(false);
 
   const {
     predictedGrade,
@@ -94,45 +95,43 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
   );
   const hasFullAttendance = attendanceComp ? attendanceComp.rawObtained >= attendanceComp.rawMax : false;
 
-  const pracEvalComp =
-    course.type === 'Hybrid' || course.type === 'Practical'
-      ? course.components.find(
-          (c) =>
-            c.category === 'PracticalEvaluation' ||
-            c.name.toLowerCase().includes('practical eval') ||
-            c.name.toLowerCase().includes('practical end')
-        )
+  const isHybridType = course.type === 'Hybrid';
+  const isPracticalType = course.type === 'Practical';
+
+  const extPracComp =
+    course.type === 'Hybrid'
+      ? course.components.find((c) => c.name.toLowerCase().includes('practical end'))
       : undefined;
+
+  const totalExtWeightage = Math.round(course.externalWeightage + (extPracComp?.weightage || 0));
 
   // Pick up to 3 top achievable snap targets (A+, A, B+, etc.) for quick 1-click snapping on card
   const quickSnapTiers = targetRequirements
     .filter((t) => (t.possible || t.alreadyAchieved) && t.grade !== 'D')
     .slice(-3);
 
-  const schemeTag =
-    course.type === 'Hybrid'
-      ? `HYB ${Math.round(maxInternalWeightage)}/${Math.round(course.externalWeightage)}`
-      : course.type === 'ContinuousEvaluation'
-      ? '100% INT'
-      : course.type === 'Practical'
-      ? `PRAC ${Math.round(maxInternalWeightage)}/${Math.round(course.externalWeightage)}`
-      : course.type === 'DirectGrade'
-      ? 'DIRECT'
-      : `TH ${Math.round(maxInternalWeightage)}/${Math.round(course.externalWeightage)}`;
+  const schemeTag = isHybridType
+    ? `HYB ${Math.round(maxInternalWeightage)}/${totalExtWeightage}`
+    : course.type === 'ContinuousEvaluation'
+    ? '100% INT'
+    : isPracticalType
+    ? `PRAC ${Math.round(maxInternalWeightage)}/${totalExtWeightage}`
+    : course.type === 'DirectGrade'
+    ? 'DIRECT'
+    : `TH ${Math.round(maxInternalWeightage)}/${totalExtWeightage}`;
 
-  const schemePillStyle =
-    course.type === 'Hybrid'
-      ? 'bg-purple-950/60 text-purple-300 border-purple-500/30'
-      : course.type === 'ContinuousEvaluation'
-      ? 'bg-emerald-950/60 text-emerald-300 border-emerald-500/30'
-      : course.type === 'Practical'
-      ? 'bg-amber-950/60 text-amber-300 border-amber-500/30'
-      : course.type === 'DirectGrade'
-      ? 'bg-indigo-950/60 text-indigo-300 border-indigo-500/30'
-      : 'bg-cyan-950/60 text-cyan-300 border-cyan-500/30';
+  const schemePillStyle = isHybridType
+    ? 'bg-purple-950/60 text-purple-300 border-purple-500/30'
+    : course.type === 'ContinuousEvaluation'
+    ? 'bg-emerald-950/60 text-emerald-300 border-emerald-500/30'
+    : isPracticalType
+    ? 'bg-amber-950/60 text-amber-300 border-amber-500/30'
+    : course.type === 'DirectGrade'
+    ? 'bg-indigo-950/60 text-indigo-300 border-indigo-500/30'
+    : 'bg-cyan-950/60 text-cyan-300 border-cyan-500/30';
 
   const rawInternalComps = course.components.filter(
-    (comp) => !pracEvalComp || comp.id !== pracEvalComp.id
+    (comp) => !extPracComp || comp.id !== extPracComp.id
   );
 
   return (
@@ -266,6 +265,22 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
             </button>
           )}
 
+          {!isExcluded && course.type !== 'DirectGrade' && onLockGrade && (
+            <button
+              type="button"
+              onClick={() => setShowLockBar((prev) => !prev)}
+              title="Lock assumed letter grade directly"
+              className={`px-2 py-1 rounded-lg font-semibold border flex items-center gap-1 transition-colors whitespace-nowrap flex-shrink-0 ${
+                isLocked || showLockBar
+                  ? 'bg-cyan-950 text-cyan-200 border-cyan-500/50'
+                  : 'bg-obsidian-900 text-slate-300 border-white/10 hover:text-cyan-300'
+              }`}
+            >
+              <Lock className="w-3 h-3 text-cyan-400" />
+              <span>{isLocked ? course.lockedGrade : 'Lock'}</span>
+            </button>
+          )}
+
           {onOpenSwapSubject && (
             <button
               type="button"
@@ -274,7 +289,7 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
               className="px-2 py-1 rounded-lg font-semibold text-cyan-300 hover:text-white bg-cyan-950/35 hover:bg-cyan-900/50 border border-cyan-500/25 flex items-center gap-1 transition-colors whitespace-nowrap flex-shrink-0"
             >
               <ArrowLeftRight className="w-3 h-3 text-cyan-400" />
-              <span>Swap</span>
+              <span className="hidden sm:inline">Swap</span>
             </button>
           )}
 
@@ -291,9 +306,9 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
           )}
         </div>
 
-        {/* Always-Visible Quick Grade-Lock Bar */}
-        {!isExcluded && course.type !== 'DirectGrade' && onLockGrade && (
-          <div className={`mt-2 p-1.5 rounded-xl border space-y-1 transition-colors ${
+        {/* Collapsible Quick Grade-Lock Bar (Auto-visible when locked, Detailed View, or toggled) */}
+        {!isExcluded && course.type !== 'DirectGrade' && onLockGrade && (isLocked || showLockBar || isDetailedView) && (
+          <div className={`mt-2 p-1.5 rounded-xl border space-y-1 transition-colors animate-fadeIn ${
             isLocked
               ? 'bg-cyan-950/30 border-cyan-500/35'
               : 'bg-obsidian-950/60 border-white/[0.08]'
@@ -301,9 +316,9 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
             <div className="flex items-center justify-between px-0.5 text-[9px] font-mono">
               <span className={`flex items-center gap-1 font-semibold ${isLocked ? 'text-cyan-300' : 'text-slate-400'}`}>
                 <Lock className="w-2.5 h-2.5" />
-                <span>{isLocked ? `Locked: ${course.lockedGrade} (${gradePoint} GP) • Marks saved` : 'Quick Grade Lock'}</span>
+                <span>{isLocked ? `Locked: ${course.lockedGrade} (${gradePoint} GP)` : 'Override with Letter Grade'}</span>
               </span>
-              {isLocked ? (
+              {isLocked && (
                 <button
                   type="button"
                   onClick={() => onLockGrade(course.id, undefined)}
@@ -312,8 +327,6 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
                   <Unlock className="w-2.5 h-2.5" />
                   <span>Unlock</span>
                 </button>
-              ) : (
-                <span className="text-slate-500">Tap to lock SGPA</span>
               )}
             </div>
             <div className="grid grid-cols-8 gap-1">
@@ -413,41 +426,6 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
                 </span>
               </div>
             </div>
-
-            {/* Compact Assumed External Practical Row (Hybrid / Practical with End-Term Prac) */}
-            {pracEvalComp && (
-              <div className="pt-2 border-t border-white/5 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="text-[11px] font-semibold text-purple-300 truncate">
-                    Ext Practical
-                  </span>
-                  <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-purple-950/70 text-purple-300 border border-purple-500/30 flex-shrink-0">
-                    {pracEvalComp.weightage}wt
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-1.5 flex-shrink-0">
-                  <input
-                    type="number"
-                    min="0"
-                    max={pracEvalComp.rawMax}
-                    step="0.5"
-                    value={pracEvalComp.rawObtained === 0 ? '' : pracEvalComp.rawObtained}
-                    onChange={(e) => {
-                      onUpdateDirectInternal(course.id, undefined);
-                      const raw = e.target.value;
-                      onUpdateComponentMarks(course.id, pracEvalComp.id, raw === '' ? 0 : parseFloat(raw) || 0);
-                    }}
-                    placeholder="0"
-                    aria-label={`External practical marks for ${course.code}`}
-                    className="w-14 px-1.5 py-1 rounded-lg text-center num-input text-xs font-bold text-purple-300 bg-obsidian-950/90 border border-purple-500/35 focus:border-purple-400 outline-none min-h-[32px]"
-                  />
-                  <span className="text-[11px] font-mono text-slate-400 whitespace-nowrap">
-                    / {pracEvalComp.rawMax}
-                  </span>
-                </div>
-              </div>
-            )}
 
             {/* Collapsible Raw Marks Bar + Quick Fill */}
             <div className="pt-1.5 border-t border-white/5 flex items-center justify-between gap-2">
@@ -635,6 +613,47 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
                 aria-label={`External target slider for ${course.code}`}
                 className="w-full h-2 bg-obsidian-800 rounded-lg slider-tactile appearance-none border border-white/10 cursor-pointer"
               />
+              {/* Separate the NEP hybrid practical end-term score from theory external marks. */}
+              {extPracComp && (
+                <div className="pt-2 border-t border-white/[0.06] space-y-1">
+                  <div className="flex items-center justify-between text-xs gap-2">
+                    <span className="text-purple-300 font-semibold truncate">
+                      Practical End Term <span className="text-[10px] font-mono text-purple-400/80">({extPracComp.weightage}wt)</span>
+                    </span>
+                    <div className="flex items-center gap-1 font-mono flex-shrink-0">
+                      <input
+                        type="number"
+                        min="0"
+                        max={extPracComp.rawMax}
+                        step="0.5"
+                        value={extPracComp.rawObtained === 0 ? '' : extPracComp.rawObtained}
+                        onChange={(e) => {
+                          onUpdateDirectInternal(course.id, undefined);
+                          const raw = e.target.value;
+                          onUpdateComponentMarks(course.id, extPracComp.id, raw === '' ? 0 : parseFloat(raw) || 0);
+                        }}
+                        placeholder="0"
+                        aria-label={`Practical End Term score for ${course.code}`}
+                        className="w-14 px-1.5 py-0.5 rounded-lg text-center num-input text-xs font-bold text-purple-300 bg-obsidian-950/90 border border-purple-500/35 focus:border-purple-400 outline-none min-h-[30px]"
+                      />
+                      <span className="text-slate-400 text-[11px]">/ {extPracComp.rawMax}</span>
+                    </div>
+                  </div>
+                  <input
+                    type="range"
+                    min="0"
+                    max={extPracComp.rawMax}
+                    step="0.5"
+                    value={extPracComp.rawObtained}
+                    onChange={(e) => {
+                      onUpdateDirectInternal(course.id, undefined);
+                      onUpdateComponentMarks(course.id, extPracComp.id, parseFloat(e.target.value) || 0);
+                    }}
+                    aria-label={`Practical End Term slider for ${course.code}`}
+                    className="w-full h-1.5 bg-obsidian-800 rounded-lg slider-tactile appearance-none border border-white/10 cursor-pointer"
+                  />
+                </div>
+              )}
 
               {/* Inline 1-Tap Grade Snap Chips */}
               {quickSnapTiers.length > 0 && (
@@ -674,68 +693,58 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
                 </div>
               )}
 
-              {/* Micro-Insights: Pass Floor Alert + Next-Grade Nudge / Ceiling */}
-              {(examInsight.passAlert || examInsight.nudge || examInsight.ceiling || examInsight.isTopTier) && (
-                <div className="space-y-1 pt-0.5">
-                  {examInsight.passAlert && (
-                    examInsight.passAlert.possible ? (
-                      <button
-                        type="button"
-                        onClick={() => onUpdateExternal(course.id, examInsight.passAlert!.neededRaw)}
-                        className={`w-full px-2 py-1 rounded-lg border text-[10px] font-mono font-semibold flex items-center justify-between gap-1.5 transition-all active:scale-[0.99] ${
-                          examInsight.passAlert.urgent
-                            ? 'bg-rose-950/50 border-rose-500/40 text-rose-200 hover:bg-rose-900/50'
-                            : 'bg-amber-950/40 border-amber-500/35 text-amber-200 hover:bg-amber-900/40'
-                        }`}
-                      >
-                        <span className="flex items-center gap-1 truncate">
-                          <AlertTriangle className="w-3 h-3 flex-shrink-0" />
-                          <span>Need {examInsight.passAlert.neededRaw}/{course.externalRawMax} to pass</span>
-                        </span>
-                        <span className="text-[9px] uppercase tracking-wider opacity-80 flex-shrink-0">Tap</span>
-                      </button>
-                    ) : (
-                      <div className="w-full px-2 py-1 rounded-lg bg-rose-950/60 border border-rose-500/45 text-rose-200 text-[10px] font-mono font-semibold flex items-center gap-1">
-                        <AlertTriangle className="w-3 h-3 text-rose-400 flex-shrink-0" />
-                        <span>Red zone: Even {course.externalRawMax}/{course.externalRawMax} stays &lt; 40</span>
-                      </div>
-                    )
+              {/* Single Primary Contextual Insight Pill */}
+              {examInsight.passAlert ? (
+                examInsight.passAlert.possible ? (
+                  <button
+                    type="button"
+                    onClick={() => onUpdateExternal(course.id, examInsight.passAlert!.neededRaw)}
+                    className={`w-full px-2 py-1 rounded-lg border text-[10px] font-mono font-semibold flex items-center justify-between gap-1.5 transition-all active:scale-[0.99] ${
+                      examInsight.passAlert.urgent
+                        ? 'bg-rose-950/50 border-rose-500/40 text-rose-200 hover:bg-rose-900/50'
+                        : 'bg-amber-950/40 border-amber-500/35 text-amber-200 hover:bg-amber-900/40'
+                    }`}
+                  >
+                    <span className="flex items-center gap-1 truncate">
+                      <AlertTriangle className="w-3 h-3 flex-shrink-0" />
+                      <span>Need {examInsight.passAlert.neededRaw}/{course.externalRawMax} to pass</span>
+                    </span>
+                    <span className="text-[9px] uppercase tracking-wider opacity-80 flex-shrink-0">Tap</span>
+                  </button>
+                ) : (
+                  <div className="w-full px-2 py-1 rounded-lg bg-rose-950/60 border border-rose-500/45 text-rose-200 text-[10px] font-mono font-semibold flex items-center gap-1">
+                    <AlertTriangle className="w-3 h-3 text-rose-400 flex-shrink-0" />
+                    <span>Red zone: Even {course.externalRawMax}/{course.externalRawMax} stays &lt; 40</span>
+                  </div>
+                )
+              ) : examInsight.nudge ? (
+                <button
+                  type="button"
+                  onClick={() => onUpdateExternal(course.id, examInsight.nudge!.requiredExternalRaw)}
+                  className="w-full px-2 py-1 rounded-lg bg-cyan-950/40 hover:bg-cyan-900/45 border border-cyan-500/30 text-[10px] font-mono text-cyan-200 flex items-center justify-between gap-1.5 transition-all active:scale-[0.99]"
+                >
+                  <span className="flex items-center gap-1 truncate">
+                    <ArrowUpRight className="w-3 h-3 text-cyan-400 flex-shrink-0" />
+                    <span>
+                      +{examInsight.nudge.deltaRaw} ext → <strong>{examInsight.nudge.nextGrade}</strong>
+                    </span>
+                  </span>
+                  {examInsight.nudge.sgpaBoost > 0 && (
+                    <span className="text-emerald-300 font-bold flex-shrink-0">
+                      +{examInsight.nudge.sgpaBoost.toFixed(2)} SGPA
+                    </span>
                   )}
-
-                  {examInsight.nudge && (
-                    <button
-                      type="button"
-                      onClick={() => onUpdateExternal(course.id, examInsight.nudge!.requiredExternalRaw)}
-                      className="w-full px-2 py-1 rounded-lg bg-cyan-950/40 hover:bg-cyan-900/45 border border-cyan-500/30 text-[10px] font-mono text-cyan-200 flex items-center justify-between gap-1.5 transition-all active:scale-[0.99]"
-                    >
-                      <span className="flex items-center gap-1 truncate">
-                        <ArrowUpRight className="w-3 h-3 text-cyan-400 flex-shrink-0" />
-                        <span>
-                          +{examInsight.nudge.deltaRaw} ext → <strong>{examInsight.nudge.nextGrade}</strong>
-                        </span>
-                      </span>
-                      {examInsight.nudge.sgpaBoost > 0 && (
-                        <span className="text-emerald-300 font-bold flex-shrink-0">
-                          +{examInsight.nudge.sgpaBoost.toFixed(2)} SGPA
-                        </span>
-                      )}
-                    </button>
-                  )}
-
-                  {examInsight.ceiling && (
-                    <div className="w-full px-2 py-1 rounded-lg bg-amber-950/35 border border-amber-500/30 text-[10px] font-mono text-amber-200 flex items-center gap-1 truncate">
-                      <span>Max {examInsight.ceiling.maxGrade} • Even {course.externalRawMax}/{course.externalRawMax} stays {examInsight.ceiling.maxGrade}</span>
-                    </div>
-                  )}
-
-                  {examInsight.isTopTier && (
-                    <div className="w-full px-2 py-1 rounded-lg bg-emerald-950/35 border border-emerald-500/30 text-[10px] font-mono text-emerald-300 flex items-center gap-1">
-                      <CheckCircle className="w-3 h-3 text-emerald-400 flex-shrink-0" />
-                      <span>Top A+ tier reached</span>
-                    </div>
-                  )}
+                </button>
+              ) : examInsight.ceiling ? (
+                <div className="w-full px-2 py-1 rounded-lg bg-amber-950/35 border border-amber-500/30 text-[10px] font-mono text-amber-200 flex items-center gap-1 truncate">
+                  <span>Max {examInsight.ceiling.maxGrade} • Even {course.externalRawMax}/{course.externalRawMax} stays {examInsight.ceiling.maxGrade}</span>
                 </div>
-              )}
+              ) : examInsight.isTopTier ? (
+                <div className="w-full px-2 py-1 rounded-lg bg-emerald-950/35 border border-emerald-500/30 text-[10px] font-mono text-emerald-300 flex items-center gap-1">
+                  <CheckCircle className="w-3 h-3 text-emerald-400 flex-shrink-0" />
+                  <span>Top A+ tier reached</span>
+                </div>
+              ) : null}
             </div>
           )
         )}
