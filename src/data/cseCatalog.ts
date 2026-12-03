@@ -133,6 +133,16 @@ export const MASTER_CSE_CATALOG: CatalogSubject[] = [
   { id: 'sem1-uct103', baseCode: 'UCT-103', name: 'Universal Human Values, Ethics and Life Skills-1', credits: 1.0, defaultType: 'Theory', group: 'A', defaultSemester: 1, tags: ['uhv', 'values'] },
   { id: 'sem1-ecp103', baseCode: 'ECP-103', name: 'Emerging & Disruptive Technologies Workshop', credits: 2.0, defaultType: 'Practical', group: 'A', defaultSemester: 1, tags: ['workshop', 'iot', 'tech'] },
   { id: 'sem1-sph141', baseCode: 'SPH-141', name: 'Engineering Physics', credits: 4.0, defaultType: 'Hybrid', group: 'A', defaultSemester: 1, tags: ['physics'] },
+  {
+    id: 'sem1-mep101',
+    baseCode: 'MEP-101',
+    name: 'Workshop',
+    credits: 1.0,
+    defaultType: 'Practical',
+    group: 'A',
+    defaultSemester: 1,
+    tags: ['workshop', 'mechanical', 'mep', 'lab'],
+  },
 
   // ========================
   // SEMESTER 2 (23 Cr)
