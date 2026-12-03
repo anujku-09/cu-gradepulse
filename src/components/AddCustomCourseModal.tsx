@@ -10,32 +10,38 @@ import {
   Award,
   Sliders
 } from 'lucide-react';
-import { Course, CourseType } from '../types';
+import { BatchYear, Course, CourseType, SemesterId } from '../types';
 import { createNewBlankCourse, detectAssessmentSchemeFromCode } from '../data/courses';
 
 interface AddCustomCourseModalProps {
   isOpen: boolean;
   onClose: () => void;
   onAddCourse: (newCourse: Course) => void;
+  currentSemester?: SemesterId;
+  batchYear?: BatchYear;
 }
 
 export const AddCustomCourseModal: React.FC<AddCustomCourseModalProps> = ({
   isOpen,
   onClose,
   onAddCourse,
+  currentSemester = 5,
+  batchYear = '24',
 }) => {
-  if (!isOpen) return null;
-
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [credits, setCredits] = useState<number>(3.0);
   const [type, setType] = useState<CourseType>('Theory');
   const [error, setError] = useState<string | null>(null);
 
+  const isNep = currentSemester <= 4;
+
   // Auto-detect assessment scheme from code & name
   const detectedType = useMemo(() => {
     return detectAssessmentSchemeFromCode(code, name);
   }, [code, name]);
+
+  if (!isOpen) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,7 +50,7 @@ export const AddCustomCourseModal: React.FC<AddCustomCourseModalProps> = ({
       return;
     }
     if (!code.trim()) {
-      setError('Please enter a course code (e.g. 24CSH-352 or ELEC-1).');
+      setError(`Please enter a course code (e.g. ${batchYear}CSH-101).`);
       return;
     }
     if (credits <= 0 || credits > 8) {
@@ -52,8 +58,11 @@ export const AddCustomCourseModal: React.FC<AddCustomCourseModalProps> = ({
       return;
     }
 
-    const course = createNewBlankCourse(name, code, credits, type);
+    const course = createNewBlankCourse(name, code, credits, type, isNep);
     onAddCourse(course);
+    setName('');
+    setCode('');
+    setError(null);
     onClose();
   };
 
@@ -100,10 +109,10 @@ export const AddCustomCourseModal: React.FC<AddCustomCourseModalProps> = ({
                 <Sparkles className="w-4 h-4 text-cyan-400 flex-shrink-0" />
                 <span>
                   Code suggests: <strong>{
-                    detectedType === 'ContinuousEvaluation' ? '100% Continuous Internal' :
-                    detectedType === 'Hybrid' ? 'Hybrid PBL (70/30)' :
-                    detectedType === 'Practical' ? 'Practical Lab (60/40)' :
-                    detectedType === 'DirectGrade' ? 'Direct Grade NPTEL' : 'Theory (40/60)'
+                    detectedType === 'ContinuousEvaluation' ? '100% Internal' :
+                    detectedType === 'Hybrid' ? (isNep ? 'Hybrid (75/25)' : 'Hybrid (70/30)') :
+                    detectedType === 'Practical' ? 'Practical (60/40)' :
+                    detectedType === 'DirectGrade' ? 'Direct Grade' : (isNep ? 'Theory (50/50)' : 'Theory (40/60)')
                   }</strong>
                 </span>
               </div>
@@ -143,7 +152,7 @@ export const AddCustomCourseModal: React.FC<AddCustomCourseModalProps> = ({
               </label>
               <input
                 type="text"
-                placeholder="e.g. 24CSH-352"
+                placeholder={`e.g. ${batchYear}CSH-101`}
                 value={code}
                 onChange={(e) => {
                   setCode(e.target.value);
@@ -188,7 +197,7 @@ export const AddCustomCourseModal: React.FC<AddCustomCourseModalProps> = ({
                 }`}
               >
                 <span className="text-xs font-bold flex items-center justify-between">
-                  Theory
+                  Theory ({isNep ? '50/50' : '40/60'})
                   {type === 'Theory' && <Check className="w-3.5 h-3.5 text-cyan-400" />}
                 </span>
               </button>
@@ -203,7 +212,7 @@ export const AddCustomCourseModal: React.FC<AddCustomCourseModalProps> = ({
                 }`}
               >
                 <span className="text-xs font-bold flex items-center justify-between">
-                  Practical
+                  Practical (60/40)
                   {type === 'Practical' && <Check className="w-3.5 h-3.5 text-cyan-400" />}
                 </span>
               </button>
@@ -218,7 +227,7 @@ export const AddCustomCourseModal: React.FC<AddCustomCourseModalProps> = ({
                 }`}
               >
                 <span className="text-xs font-bold flex items-center justify-between">
-                  Hybrid
+                  Hybrid ({isNep ? '75/25' : '70/30'})
                   {type === 'Hybrid' && <Check className="w-3.5 h-3.5 text-cyan-400" />}
                 </span>
               </button>

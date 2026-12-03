@@ -73,7 +73,7 @@ export const CourseRegexPasteBox: React.FC<CourseRegexPasteBoxProps> = ({
           <button
             type="button"
             onClick={handlePasteClipboard}
-            className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800/60 hover:bg-cyan-900 transition-colors flex items-center gap-1"
+            className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800/60 hover:bg-cyan-900 transition-colors flex items-center gap-1 whitespace-nowrap"
             title="Paste directly from clipboard"
           >
             <ClipboardPaste className="w-3 h-3" />
@@ -108,7 +108,10 @@ export const CourseRegexPasteBox: React.FC<CourseRegexPasteBoxProps> = ({
         rows={isCompact ? 3 : 4}
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder={`Paste copied CUIMS text for ${course.name}...\nSupports desktop tables & mobile formats:\ne.g.\nPractical MST\n8.5/10\nPractical Worksheet/Projects 1\n29/30\nMST-1 Hybrid\n16/20`}
+        placeholder={`Paste copied CUIMS marks for ${course.name}...\n${course.components
+          .slice(0, 3)
+          .map((c) => `${c.name}\n${Math.round(c.rawMax * 0.85)}/${c.rawMax}`)
+          .join('\n')}`}
         className="w-full bg-obsidian-900 border border-white/10 rounded-lg p-2 text-xs text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-cyan-500 font-mono resize-none"
       />
 

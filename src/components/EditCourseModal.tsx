@@ -16,11 +16,12 @@ import {
   ChevronDown,
   ChevronUp
 } from 'lucide-react';
-import { Course, CourseType, GradeLevel } from '../types';
+import { Course, CourseType, GradeLevel, SemesterId } from '../types';
 import { convertCourseMode, CU_5TH_SEM_ELECTIVE_PRESETS, detectAssessmentSchemeFromCode } from '../data/courses';
 
 interface EditCourseModalProps {
   course: Course | null;
+  currentSemester?: SemesterId;
   isOpen: boolean;
   onClose: () => void;
   onUpdateCourse: (updated: Course) => void;
@@ -29,12 +30,15 @@ interface EditCourseModalProps {
 
 export const EditCourseModal: React.FC<EditCourseModalProps> = ({
   course,
+  currentSemester = 5,
   isOpen,
   onClose,
   onUpdateCourse,
   onDeleteCourse,
 }) => {
   if (!isOpen || !course) return null;
+
+  const isNep = currentSemester <= 4;
 
   const [name, setName] = useState(course.name);
   const [code, setCode] = useState(course.code);
@@ -70,15 +74,15 @@ export const EditCourseModal: React.FC<EditCourseModalProps> = ({
     if (targetType === 'Theory') {
       setExternalName('External Theory Exam');
       setExternalRawMax(60);
-      setExternalWeightage(60);
+      setExternalWeightage(isNep ? 50 : 60);
     } else if (targetType === 'Practical') {
       setExternalName('External Viva / Voce');
       setExternalRawMax(40);
       setExternalWeightage(40);
     } else if (targetType === 'Hybrid') {
-      setExternalName('End Term Hybrid Theory');
+      setExternalName(isNep ? 'End Term Theory Exam' : 'End Term Hybrid Theory');
       setExternalRawMax(60);
-      setExternalWeightage(30);
+      setExternalWeightage(isNep ? 25 : 30);
     } else if (targetType === 'ContinuousEvaluation') {
       setExternalName('Continuous Evaluation (No External Exam)');
       setExternalRawMax(0);
@@ -102,7 +106,7 @@ export const EditCourseModal: React.FC<EditCourseModalProps> = ({
 
     // If type changed, apply convertCourseMode first
     if (type !== course.type) {
-      updated = convertCourseMode(updated, type);
+      updated = convertCourseMode(updated, type, isNep);
     }
 
     // Apply any customized external properties
@@ -160,9 +164,9 @@ export const EditCourseModal: React.FC<EditCourseModalProps> = ({
                 <span>
                   Code indicates <strong>{
                     detectedType === 'ContinuousEvaluation' ? '100% Continuous Internal' :
-                    detectedType === 'Hybrid' ? 'Hybrid PBL (70/30)' :
+                    detectedType === 'Hybrid' ? (isNep ? 'Hybrid (75/25)' : 'Hybrid PBL (70/30)') :
                     detectedType === 'Practical' ? 'Practical Lab (60/40)' :
-                    detectedType === 'DirectGrade' ? 'Direct Grade NPTEL' : 'Theory (40/60)'
+                    detectedType === 'DirectGrade' ? 'Direct Grade NPTEL' : (isNep ? 'Theory (50/50)' : 'Theory (40/60)')
                   }</strong>
                 </span>
               </div>
@@ -199,11 +203,11 @@ export const EditCourseModal: React.FC<EditCourseModalProps> = ({
                 }`}
               >
                 <span className="text-xs font-bold flex items-center justify-between">
-                  Theory (40/60)
+                  Theory ({isNep ? '50/50' : '40/60'})
                   {type === 'Theory' && <Check className="w-3.5 h-3.5 text-cyan-400" />}
                 </span>
                 <span className="text-[10px] text-slate-400 mt-1">
-                  40 Int / 60 End-Term Exam
+                  {isNep ? '50 Int / 50 End-Term' : '40 Int / 60 End-Term Exam'}
                 </span>
               </button>
 
@@ -226,7 +230,7 @@ export const EditCourseModal: React.FC<EditCourseModalProps> = ({
                 </span>
               </button>
 
-              {/* 3. Hybrid (70/30) */}
+              {/* 3. Hybrid */}
               <button
                 type="button"
                 onClick={() => handleQuickConvert('Hybrid')}
@@ -237,11 +241,11 @@ export const EditCourseModal: React.FC<EditCourseModalProps> = ({
                 }`}
               >
                 <span className="text-xs font-bold flex items-center justify-between">
-                  Hybrid (70/30)
+                  Hybrid ({isNep ? '75/25' : '70/30'})
                   {type === 'Hybrid' && <Check className="w-3.5 h-3.5 text-cyan-400" />}
                 </span>
                 <span className="text-[10px] text-slate-400 mt-1">
-                  70 PBL / 30 End-Term
+                  {isNep ? '55 Int + 20 Prac / 25 Theory' : '70 PBL / 30 End-Term'}
                 </span>
               </button>
 

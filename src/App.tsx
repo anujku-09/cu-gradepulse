@@ -415,17 +415,14 @@ export const App: React.FC = () => {
   const handleConvertCourseMode = useCallback((courseId: string, targetType: CourseType) => {
     setCourses(prev => prev.map(c => {
       if (c.id !== courseId) return c;
-      return convertCourseMode(c, targetType);
+      return convertCourseMode(c, targetType, currentSemester <= 4);
     }));
-  }, []);
+  }, [currentSemester]);
 
   const handleCompleteWizard = useCallback(() => {
     setIsSetupWizardOpen(false);
     setShowFlightPlanBanner(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    setTimeout(() => {
-      document.getElementById('course-matrix')?.scrollIntoView({ behavior: 'smooth' });
-    }, 150);
   }, []);
 
   const handleOpenWizard = useCallback(() => {
@@ -512,7 +509,7 @@ export const App: React.FC = () => {
                 onClick={handleOpenWizard}
                 className="px-3 py-1.5 rounded-xl bg-obsidian-850 hover:bg-obsidian-800 text-xs font-semibold text-slate-300 border border-white/10 transition-colors min-h-[36px]"
               >
-                Reopen Card Deck
+                Reopen Subject Hub
               </button>
               <button
                 type="button"
@@ -657,7 +654,7 @@ export const App: React.FC = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search subject by code or name (e.g. 24CST-301)..."
+                placeholder={`Search subject (e.g. ${batchYear}${currentSemester <= 4 ? 'CSH-101' : 'CST-302'})...`}
                 className="w-full pl-9 pr-8 py-2 rounded-xl bg-obsidian-850/80 border border-white/10 text-xs sm:text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500/60 min-h-[40px] font-sans"
               />
               {searchQuery && (
@@ -875,6 +872,7 @@ export const App: React.FC = () => {
         <CuimsSmartPasteModal
           courses={courses}
           batchYear={batchYear}
+          currentSemester={currentSemester}
           isOpen={isPasteModalOpen}
           onClose={() => setIsPasteModalOpen(false)}
           onApplyParsedMarks={handleApplyParsedMarks}
@@ -887,6 +885,8 @@ export const App: React.FC = () => {
           courses={courses}
           calc={calculation}
           cgpaForecast={cgpaForecast}
+          currentSemester={currentSemester}
+          batchYear={batchYear}
           isOpen={isExportModalOpen}
           onClose={() => setIsExportModalOpen(false)}
         />
@@ -922,11 +922,14 @@ export const App: React.FC = () => {
         isOpen={isAddCustomCourseOpen}
         onClose={() => setIsAddCustomCourseOpen(false)}
         onAddCourse={handleAddCourse}
+        currentSemester={currentSemester}
+        batchYear={batchYear}
       />
 
       {/* Edit Course Modal (Name, Code, Credits, Evaluation Mode) */}
       <EditCourseModal
         course={editingCourse}
+        currentSemester={currentSemester}
         isOpen={!!editingCourse}
         onClose={() => setEditingCourse(null)}
         onUpdateCourse={handleUpdateCourse}

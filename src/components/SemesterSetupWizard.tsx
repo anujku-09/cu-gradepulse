@@ -264,9 +264,6 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
   const handleEnterMissionControl = () => {
     onComplete();
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    setTimeout(() => {
-      document.getElementById('course-matrix')?.scrollIntoView({ behavior: 'smooth' });
-    }, 150);
   };
 
   const handleJumpToStep = (stepIdx: number) => {
@@ -281,9 +278,7 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
 
   const handleSkipToDashboard = () => {
     onComplete();
-    setTimeout(() => {
-      document.getElementById('course-matrix')?.scrollIntoView({ behavior: 'smooth' });
-    }, 100);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleClaimAll = () => {
@@ -297,29 +292,26 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
   // Grade pill options for Group B (PE-5)
   const gradePills: GradeLevel[] = ['A+', 'A', 'B+', 'B', 'C+', 'C', 'D', 'F'];
 
-  // Animation variants
+  // Animation variants (compact micro-slide to avoid horizontal layout shifting)
   const slideVariants = {
     enter: (dir: number) => ({
-      x: dir > 0 ? 320 : -320,
+      x: dir > 0 ? 48 : -48,
       opacity: 0,
-      scale: 0.96,
     }),
     center: {
       x: 0,
       opacity: 1,
-      scale: 1,
       transition: {
-        type: 'spring',
-        stiffness: 340,
-        damping: 30,
+        duration: 0.2,
+        ease: 'easeOut',
       }
     },
     exit: (dir: number) => ({
-      x: dir < 0 ? 320 : -320,
+      x: dir < 0 ? 48 : -48,
       opacity: 0,
-      scale: 0.96,
       transition: {
-        duration: 0.18,
+        duration: 0.14,
+        ease: 'easeIn',
       }
     })
   };
@@ -333,7 +325,7 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
   }).length;
 
   return (
-    <div className="fixed top-14 sm:top-16 inset-x-0 bottom-0 z-40 overflow-y-auto bg-obsidian-950/95 backdrop-blur-xl flex flex-col p-2 sm:px-5 sm:py-3 animate-fadeIn select-none">
+    <div className="fixed top-14 sm:top-16 inset-x-0 bottom-0 z-40 overflow-y-auto overflow-x-hidden bg-obsidian-950/95 backdrop-blur-xl flex flex-col p-2 sm:px-5 sm:py-3 animate-fadeIn select-none">
       
       {/* ============================================================== */}
       {/* 1. TOP HEADER & LIVE PROGRESS HUB                             */}
@@ -407,7 +399,11 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
               {currentStep === 0 ? 'Subject Hub' : currentStep === celebrationStep ? 'Summary' : `Subject ${currentStep} of ${totalCourseSteps}`}
             </span>
             <span className="text-slate-400 truncate max-w-[160px] text-right">
-              {currentStep === 0 ? currentTrack.name : currentStep === celebrationStep ? 'Ready' : activeCourse?.name}
+              {currentStep === 0
+                ? (currentSemester === 5 ? currentTrack.name : `${semMeta.title} • '${batchYear}`)
+                : currentStep === celebrationStep
+                ? 'Ready'
+                : activeCourse?.name}
             </span>
           </div>
         </div>
@@ -582,7 +578,7 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                 <div className="mb-5 p-3 rounded-xl bg-obsidian-900/90 border border-white/10 space-y-3 text-left">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <span className="text-[11px] font-bold text-slate-300 uppercase tracking-wider font-mono">
-                      Batch &amp; Semester Curriculum
+                      Pick Batch &amp; Semester (1–8)
                     </span>
 
                     {onSelectBatch && (
@@ -920,11 +916,11 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenSwapSubject(activeCourse)}
-                        className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-mono font-semibold text-cyan-300 bg-cyan-950/40 border border-cyan-500/30 active:scale-95 touch-manipulation"
+                        className="min-h-[40px] min-w-[44px] flex items-center justify-center gap-1 px-3 py-2 rounded-lg text-[11px] font-mono font-semibold text-cyan-300 bg-cyan-950/40 border border-cyan-500/30 active:scale-95 touch-manipulation sm:min-h-0 sm:min-w-0 sm:px-2.5 sm:py-1 sm:text-[10px]"
                         title="Swap cross-class subject"
                       >
-                        <ArrowLeftRight className="w-2.5 h-2.5 text-cyan-400" />
-                        <span>Swap</span>
+                        <ArrowLeftRight className="w-3 h-3 text-cyan-400 sm:w-2.5 sm:h-2.5" />
+                        <span className="whitespace-nowrap">Swap</span>
                       </button>
                     )}
                     <div className="inline-flex items-center gap-0.5">

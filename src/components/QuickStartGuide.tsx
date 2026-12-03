@@ -47,7 +47,7 @@ export const QuickStartGuide: React.FC<QuickStartGuideProps> = ({
               className="px-3 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-cyan-500/20 via-indigo-500/20 to-violet-500/20 text-cyan-300 border border-cyan-500/40 shadow-[0_0_12px_rgba(6,182,212,0.25)] flex items-center gap-1.5 flex-shrink-0 active:scale-95 touch-manipulation"
             >
               <Zap className="w-3.5 h-3.5 text-cyan-400" />
-              <span>Card Flow ⚡</span>
+              <span>Subject Hub ⚡</span>
             </button>
           )}
 
@@ -112,7 +112,7 @@ export const QuickStartGuide: React.FC<QuickStartGuideProps> = ({
               title="Launch step-by-step card flow to configure your subjects one by one"
             >
               <Zap className="w-3.5 h-3.5 text-cyan-400" />
-              <span>⚡ Step-by-Step Card Flow</span>
+              <span>Quick Subject Hub</span>
             </button>
           )}
 
@@ -150,7 +150,7 @@ export const QuickStartGuide: React.FC<QuickStartGuideProps> = ({
         <div className="flex items-center gap-2 justify-between sm:justify-end border-t sm:border-t-0 pt-2 sm:pt-0 border-white/5">
           <button
             onClick={onOpenPasteModal}
-            className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-950/80 hover:bg-indigo-900 text-indigo-200 border border-indigo-700/60 flex items-center gap-1.5 transition-all shadow-sm touch-manipulation"
+            className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-950/80 hover:bg-indigo-900 text-indigo-200 border border-indigo-700/60 flex items-center gap-1.5 transition-all shadow-sm touch-manipulation whitespace-nowrap"
           >
             <ClipboardPaste className="w-3.5 h-3.5 text-indigo-400" />
             <span>Paste from CUIMS</span>
@@ -199,7 +199,7 @@ export const QuickStartGuide: React.FC<QuickStartGuideProps> = ({
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 leading-snug">
-                Type your total internal score directly into each card, or expand the breakdown to enter individual experiment marks.
+                Enter raw marks (MSTs, Quiz, Labs) or paste straight from CUIMS. Weighted totals auto-calculate.
               </p>
             </div>
 

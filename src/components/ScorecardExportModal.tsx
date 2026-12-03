@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { 
   X, 
   Download, 
@@ -6,18 +6,19 @@ import {
   Copy, 
   Check, 
   Award, 
-  ShieldCheck, 
-  Gauge,
   Sparkles
 } from 'lucide-react';
 import { toPng } from 'html-to-image';
-import { Course, SemesterCalculation, CgpaForecast } from '../types';
+import { BatchYear, Course, SemesterCalculation, CgpaForecast, SemesterId } from '../types';
 import { GRADE_COLORS } from '../utils/gradeCalculations';
+import { SEMESTER_METADATA } from '../data/cseCatalog';
 
 interface ScorecardExportModalProps {
   courses: Course[];
   calc: SemesterCalculation;
   cgpaForecast: CgpaForecast;
+  currentSemester?: SemesterId;
+  batchYear?: BatchYear;
   isOpen: boolean;
   onClose: () => void;
 }
@@ -26,16 +27,27 @@ export const ScorecardExportModal: React.FC<ScorecardExportModalProps> = ({
   courses,
   calc,
   cgpaForecast,
+  currentSemester = 5,
+  batchYear = '24',
   isOpen,
   onClose,
 }) => {
-  if (!isOpen) return null;
-
   const cardRef = useRef<HTMLDivElement>(null);
   const [downloading, setDownloading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [studentName, setStudentName] = useState('CSE Scholar');
-  const [studentUid, setStudentUid] = useState('22BCS10842');
+  const [studentUid, setStudentUid] = useState(`${batchYear}BCS10001`);
+  const [hasEditedUid, setHasEditedUid] = useState(false);
+
+  useEffect(() => {
+    if (!hasEditedUid) {
+      setStudentUid(`${batchYear}BCS10001`);
+    }
+  }, [batchYear, hasEditedUid]);
+
+  if (!isOpen) return null;
+
+  const semMeta = SEMESTER_METADATA[currentSemester];
 
   const handleDownloadPng = async () => {
     if (!cardRef.current) return;
@@ -128,7 +140,10 @@ export const ScorecardExportModal: React.FC<ScorecardExportModalProps> = ({
               <input
                 type="text"
                 value={studentUid}
-                onChange={(e) => setStudentUid(e.target.value)}
+                onChange={(e) => {
+                  setHasEditedUid(true);
+                  setStudentUid(e.target.value);
+                }}
                 className="w-full px-2.5 py-1.5 rounded-lg bg-obsidian-900 border border-white/10 text-white font-mono uppercase focus:border-cyan-500 outline-none text-xs"
               />
             </div>
@@ -166,11 +181,15 @@ export const ScorecardExportModal: React.FC<ScorecardExportModalProps> = ({
               </div>
 
               <div className="text-right text-xs font-mono">
-                <span className="px-2 py-0.5 rounded bg-emerald-950/80 text-emerald-400 border border-emerald-800/40 font-bold block">
+                <span className={`px-2 py-0.5 rounded border font-bold block ${
+                  calc.hasBacklog
+                    ? 'bg-rose-950/80 text-rose-300 border-rose-500/40'
+                    : 'bg-emerald-950/80 text-emerald-400 border-emerald-800/40'
+                }`}>
                   {calc.hasBacklog ? 'BACKLOG ALERT' : 'STATUS: CLEAR'}
                 </span>
                 <span className="text-[10px] text-slate-400 mt-1 block">
-                  Semester V Matrix
+                  {semMeta.title} • Batch &apos;{batchYear}
                 </span>
               </div>
             </div>

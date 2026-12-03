@@ -1455,7 +1455,8 @@ export function createNewBlankCourse(
   name: string,
   code: string,
   credits: number,
-  type: CourseType
+  type: CourseType,
+  isNepScheme: boolean = false
 ): Course {
   const id = `custom-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
   
@@ -1490,7 +1491,7 @@ export function createNewBlankCourse(
       externalRawMax: 40,
       externalWeightage: 40,
       externalTargetScore: 0,
-      components: createStandardPracticalComponents(id, false)
+      components: isNepScheme ? createNepPracticalComponents(id, false) : createStandardPracticalComponents(id, false)
     };
   }
 
@@ -1503,11 +1504,11 @@ export function createNewBlankCourse(
       type: 'Hybrid',
       group: 'A',
       isCustom: true,
-      externalName: 'End Term Hybrid Theory',
+      externalName: isNepScheme ? 'End Term Theory Exam' : 'End Term Hybrid Theory',
       externalRawMax: 60,
-      externalWeightage: 30,
+      externalWeightage: isNepScheme ? 25 : 30,
       externalTargetScore: 0,
-      components: createStandardHybridComponents(id, false)
+      components: isNepScheme ? createNepHybridComponents(id, false) : createStandardHybridComponents(id, false)
     };
   }
 
@@ -1539,13 +1540,13 @@ export function createNewBlankCourse(
     isCustom: true,
     externalName: 'External Theory Exam',
     externalRawMax: 60,
-    externalWeightage: 60,
+    externalWeightage: isNepScheme ? 50 : 60,
     externalTargetScore: 0,
-    components: createStandardTheoryComponents(id, false)
+    components: isNepScheme ? createNepTheoryComponents(id, false) : createStandardTheoryComponents(id, false)
   };
 }
 
-export function convertCourseMode(course: Course, targetType: CourseType): Course {
+export function convertCourseMode(course: Course, targetType: CourseType, isNepScheme: boolean = false): Course {
   if (course.type === targetType) return course;
 
   if (targetType === 'DirectGrade') {
@@ -1573,7 +1574,7 @@ export function convertCourseMode(course: Course, targetType: CourseType): Cours
       externalRawMax: 40,
       externalWeightage: 40,
       externalTargetScore: 0,
-      components: createStandardPracticalComponents(course.id, false),
+      components: isNepScheme ? createNepPracticalComponents(course.id, false) : createStandardPracticalComponents(course.id, false),
       directInternalOverride: undefined,
     };
   }
@@ -1584,11 +1585,11 @@ export function convertCourseMode(course: Course, targetType: CourseType): Cours
       type: 'Hybrid',
       group: course.group === 'B' ? 'A' : course.group,
       directGrade: undefined,
-      externalName: 'End Term Hybrid Theory',
+      externalName: isNepScheme ? 'End Term Theory Exam' : 'End Term Hybrid Theory',
       externalRawMax: 60,
-      externalWeightage: 30,
+      externalWeightage: isNepScheme ? 25 : 30,
       externalTargetScore: 0,
-      components: createStandardHybridComponents(course.id, false),
+      components: isNepScheme ? createNepHybridComponents(course.id, false) : createStandardHybridComponents(course.id, false),
       directInternalOverride: undefined,
     };
   }
@@ -1616,9 +1617,9 @@ export function convertCourseMode(course: Course, targetType: CourseType): Cours
     directGrade: undefined,
     externalName: 'External Theory Exam',
     externalRawMax: 60,
-    externalWeightage: 60,
+    externalWeightage: isNepScheme ? 50 : 60,
     externalTargetScore: 0,
-    components: createStandardTheoryComponents(course.id, false),
+    components: isNepScheme ? createNepTheoryComponents(course.id, false) : createStandardTheoryComponents(course.id, false),
     directInternalOverride: undefined,
   };
 }

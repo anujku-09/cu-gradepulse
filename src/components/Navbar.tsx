@@ -75,11 +75,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             </span>
           </div>
 
-          {/* Title (Adaptive for mobile screens: CU Pulse on < 390px, CU GradePulse on >= 390px) */}
+          {/* Title (Compact CU Pulse on < 640px mobile, full CU GradePulse on >= 640px) */}
           <div className="flex items-center gap-1 whitespace-nowrap min-w-0 flex-shrink">
             <span className="text-xs sm:text-sm md:text-base font-extrabold tracking-tight text-white">
-              <span className="inline min-[390px]:hidden">CU&nbsp;<span className="text-cyan-400">Pulse</span></span>
-              <span className="hidden min-[390px]:inline">CU&nbsp;<span className="text-cyan-400">GradePulse</span></span>
+              <span className="sm:hidden">CU&nbsp;<span className="text-cyan-400">Pulse</span></span>
+              <span className="hidden sm:inline">CU&nbsp;<span className="text-cyan-400">GradePulse</span></span>
             </span>
             <span className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold tracking-wider bg-cyan-950/80 text-cyan-300 border border-cyan-800/60 uppercase">
               CSE v2.4
@@ -193,17 +193,18 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             onClick={onOpenAddCustomCourse}
             className="hidden sm:flex items-center justify-center p-1.5 sm:p-2 rounded-lg text-xs font-semibold bg-obsidian-850 hover:bg-obsidian-750 text-slate-200 border border-white/10 hover:border-cyan-500/40 transition-all flex-shrink-0"
-            title="Add a custom or specialized course to Semester V"
+            title="Add subject to current semester"
+            aria-label="Add subject to current semester"
           >
             <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-cyan-400" />
           </button>
 
-          {/* Guided Wizard Button (Hidden on tiny screens < 380px because bottom nav already has prominent Cards button) */}
+          {/* Subject Hub Button (Tablet / Desktop - on < 640px mobile available in Bottom Nav) */}
           {onOpenWizard && (
             <button
               onClick={onOpenWizard}
-              className="hidden min-[380px]:flex items-center justify-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-cyan-500/20 via-indigo-500/20 to-violet-500/20 hover:from-cyan-500/30 hover:to-indigo-500/30 text-cyan-300 border border-cyan-500/40 transition-all shadow-[0_0_12px_rgba(6,182,212,0.2)] active:scale-95 touch-manipulation flex-shrink-0"
-              title="Launch Step-by-Step Card Flow (Setup Wizard)"
+              className="hidden sm:flex items-center justify-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-cyan-500/20 via-indigo-500/20 to-violet-500/20 hover:from-cyan-500/30 hover:to-indigo-500/30 text-cyan-300 border border-cyan-500/40 transition-all shadow-[0_0_12px_rgba(6,182,212,0.2)] active:scale-95 touch-manipulation flex-shrink-0"
+              title="Open Quick Subject Hub"
             >
               <Zap className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-cyan-400 flex-shrink-0" />
               <span className="font-sans text-[11px] sm:text-xs">Cards</span>

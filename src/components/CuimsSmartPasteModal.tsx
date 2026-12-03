@@ -11,19 +11,41 @@ import {
   PlusCircle
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { BatchYear, Course } from '../types';
+import { BatchYear, Course, SemesterId } from '../types';
 import { DetectedUnloadedCourse, parseCuimsText, ParseResult } from '../utils/cuimsParser';
 
 interface CuimsSmartPasteModalProps {
   courses: Course[];
   batchYear?: BatchYear;
+  currentSemester?: SemesterId;
   isOpen: boolean;
   onClose: () => void;
   onApplyParsedMarks: (updates: { courseId: string; componentId: string; rawObtained: number }[]) => void;
   onAddDetectedCourses?: (detected: DetectedUnloadedCourse[]) => void;
 }
 
-const SAMPLE_CUIMS_TEXT = `Computer Networks (24CST-302)
+function getSampleCuimsText(sem: SemesterId, batchYear: BatchYear): string {
+  if (sem <= 4) {
+    return `Mathematics-I (${batchYear}SMT-121)
+Exam Description    Max. Marks    Marks Obtd.
+Attendance Marks    2    2
+Mid-Semester Test-1    20    17.5
+Mid-Semester Test-2    20    18
+Assignment    12    10.5
+Surprise Test/Quiz    12    10
+Case Study/Course Project    20    18
+
+Engineering Physics (${batchYear}SPH-141)
+Exam Description    Max. Marks    Marks Obtd.
+Attendance Marks    2    2
+MST-1 Hybrid    20    17
+MST-2 Hybrid    20    18
+Practical assessment-1    30    28
+Practical assessment-2    30    27
+Practical Mid Term    30    26
+Assignment Mark    12    11`;
+  }
+  return `Computer Networks (${batchYear}CST-302)
 Exam Description    Max. Marks    Marks Obtd.
 Assignment/PBL    10    9.5
 Mid-Semester Test-1    20    19.5
@@ -31,7 +53,7 @@ Quiz    4    4
 Surprise Test    12    11
 Mid-Semester Test-2    20    19.5
 
-Probability and Statistics (24SMT-341)
+Probability and Statistics (${batchYear}SMT-341)
 Exam Description    Max. Marks    Marks Obtd.
 Assignment/PBL    10    10
 Mid-Semester Test-1    20    18.5
@@ -39,7 +61,7 @@ Quiz    4    4
 Surprise Test    12    11.5
 Mid-Semester Test-2    20    19
 
-Competitive Coding-II (24CSP-305)
+Competitive Coding-II (${batchYear}CSP-305)
 Exam Description    Max. Marks    Marks Obtd.
 Experiment 1    30    29
 Experiment 2    30    30
@@ -47,17 +69,17 @@ Experiment 3    30    28
 Experiment 4    30    29
 Experiment 5    30    28
 Mid-Term Test    15    14.5`;
+}
 
 export const CuimsSmartPasteModal: React.FC<CuimsSmartPasteModalProps> = ({
   courses,
   batchYear = '24',
+  currentSemester = 5,
   isOpen,
   onClose,
   onApplyParsedMarks,
   onAddDetectedCourses,
 }) => {
-  if (!isOpen) return null;
-
   const [rawText, setRawText] = useState<string>('');
   const [addedDetectedIds, setAddedDetectedIds] = useState<Set<string>>(new Set());
 
@@ -67,6 +89,8 @@ export const CuimsSmartPasteModal: React.FC<CuimsSmartPasteModalProps> = ({
     }
     return parseCuimsText(rawText, courses, batchYear);
   }, [rawText, courses, batchYear]);
+
+  if (!isOpen) return null;
 
   const handleApply = () => {
     if (parseResult.items.length === 0) return;
@@ -106,7 +130,7 @@ export const CuimsSmartPasteModal: React.FC<CuimsSmartPasteModalProps> = ({
   };
 
   const handleLoadSample = () => {
-    setRawText(SAMPLE_CUIMS_TEXT);
+    setRawText(getSampleCuimsText(currentSemester, batchYear));
   };
 
   const pendingDetected = parseResult.detectedUnloadedCourses.filter(
@@ -114,8 +138,17 @@ export const CuimsSmartPasteModal: React.FC<CuimsSmartPasteModalProps> = ({
   );
 
   return (
-    <div className="fixed inset-0 z-[70] overflow-y-auto bg-obsidian-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-fadeIn">
-      <div className="relative w-full max-w-2xl bg-obsidian-900 border border-white/10 rounded-2xl shadow-2xl p-4 sm:p-6 overflow-hidden max-h-[92vh] flex flex-col justify-between">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="smart-paste-title"
+      onClick={onClose}
+      className="fixed inset-0 z-[70] overflow-y-auto bg-obsidian-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-fadeIn"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-2xl bg-obsidian-900 border border-white/10 rounded-2xl shadow-2xl p-4 sm:p-6 overflow-hidden max-h-[92vh] flex flex-col justify-between"
+      >
         
         {/* Glow ambient background */}
         <div className="absolute -top-16 -right-16 w-56 h-56 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -127,7 +160,7 @@ export const CuimsSmartPasteModal: React.FC<CuimsSmartPasteModalProps> = ({
               <ClipboardPaste className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-1.5 sm:gap-2 flex-wrap">
+              <h2 id="smart-paste-title" className="text-base sm:text-lg font-bold text-white flex items-center gap-1.5 sm:gap-2 flex-wrap">
                 CUIMS Smart Paste Parser
                 <span className="text-[9px] sm:text-[10px] uppercase font-mono px-1.5 py-0.2 rounded bg-cyan-900/60 text-cyan-300 border border-cyan-700/60">
                   Regex Engine
@@ -170,7 +203,7 @@ export const CuimsSmartPasteModal: React.FC<CuimsSmartPasteModalProps> = ({
               setRawText(e.target.value);
               setAddedDetectedIds(new Set());
             }}
-            placeholder="Paste text directly from CUIMS assessment tables or mobile copies here (e.g., 'Experiment 1  28 / 30', 'Practical MST \n 8.5/10', '24CST-205 Operating System')..."
+            placeholder={`Paste CUIMS marks table here (e.g. '${batchYear}${currentSemester <= 4 ? 'SPH-141 Engineering Physics' : 'CST-302 Computer Networks'}', 'MST-1 18/20', 'Practical End Term 35/40')...`}
             className="w-full p-3 rounded-xl bg-obsidian-850 border border-white/10 text-xs font-mono text-slate-200 focus:outline-none focus:border-cyan-500 transition-all placeholder:text-slate-600"
           />
         </div>
