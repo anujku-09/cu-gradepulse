@@ -58,6 +58,7 @@ export interface Course {
   directInternalOverride?: number;
   // Group B Direct Grade
   directGrade?: GradeLevel;
+  lockedGrade?: GradeLevel; // Quick gut-feeling grade override preserving marks underneath
   isExcluded?: boolean; // When true, this subject is disallowed/excluded from contributing to SGPA & credits
   customCutoffs?: GradeCutoffs;
   isCustom?: boolean; // When true, custom added subject

@@ -161,7 +161,7 @@ export const App: React.FC = () => {
     setCourses(prev => prev.map(c => {
       if (c.id !== courseId) return c;
       const clamped = Math.max(0, Math.min(score, c.externalRawMax));
-      return { ...c, externalTargetScore: clamped };
+      return { ...c, externalTargetScore: clamped, lockedGrade: undefined };
     }));
   }, []);
 
@@ -172,10 +172,17 @@ export const App: React.FC = () => {
     }));
   }, []);
 
+  const handleLockGrade = useCallback((courseId: string, grade: GradeLevel | undefined) => {
+    setCourses(prev => prev.map(c => {
+      if (c.id !== courseId) return c;
+      return { ...c, lockedGrade: grade };
+    }));
+  }, []);
+
   const handleUpdateDirectInternal = useCallback((courseId: string, score: number | undefined) => {
     setCourses(prev => prev.map(c => {
       if (c.id !== courseId) return c;
-      return { ...c, directInternalOverride: score };
+      return { ...c, directInternalOverride: score, lockedGrade: undefined };
     }));
   }, []);
 
@@ -185,6 +192,7 @@ export const App: React.FC = () => {
       return {
         ...c,
         directInternalOverride: undefined, // Clear override so individual components are active
+        lockedGrade: undefined,
         components: c.components.map(comp => {
           if (comp.id !== componentId) return comp;
           const clamped = Math.max(0, Math.min(obtained, comp.rawMax));
@@ -200,6 +208,7 @@ export const App: React.FC = () => {
       return {
         ...c,
         directInternalOverride: undefined,
+        lockedGrade: undefined,
         components: c.components.map(comp => {
           let score = comp.rawMax;
           if (preset === 'average') score = Math.round(comp.rawMax * 0.75 * 10) / 10;
@@ -215,6 +224,7 @@ export const App: React.FC = () => {
       return {
         ...c,
         directInternalOverride: undefined,
+        lockedGrade: undefined,
         components: c.components.map(comp => {
           let score = comp.rawMax;
           if (preset === 'average') score = Math.round(comp.rawMax * 0.75 * 10) / 10;
@@ -728,9 +738,11 @@ export const App: React.FC = () => {
               key={course.id}
               course={course}
               result={calculation.courses[course.id]}
+              totalGradedCredits={calculation.totalGradedCredits}
               isDetailedView={isDetailedView}
               onUpdateExternal={handleUpdateExternal}
               onUpdateDirectGrade={handleUpdateDirectGrade}
+              onLockGrade={handleLockGrade}
               onUpdateDirectInternal={handleUpdateDirectInternal}
               onUpdateComponentMarks={handleUpdateComponentMarks}
               onToggleCourseExcluded={handleToggleCourseExcluded}

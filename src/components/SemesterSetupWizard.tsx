@@ -30,10 +30,11 @@ import {
   CheckCircle2,
   Heart,
   ArrowLeftRight,
+  ArrowUpRight,
   Plus
 } from 'lucide-react';
 import { BatchYear, Course, CourseResult, GradeLevel, CurveMode, GradeCutoffs, CohortTrackId, CourseType, SemesterId } from '../types';
-import { CURVE_PRESETS, GRADE_COLORS, GRADE_POINTS, determineGrade } from '../utils/gradeCalculations';
+import { CURVE_PRESETS, GRADE_COLORS, GRADE_POINTS, determineGrade, getCourseExamInsight } from '../utils/gradeCalculations';
 import { COHORT_TRACKS_INFO } from '../data/courses';
 import { SEMESTER_METADATA, getActiveBatches, getDefaultBatchForSemester, stripBatchPrefix } from '../data/cseCatalog';
 import { CourseRegexPasteBox } from './CourseRegexPasteBox';
@@ -1370,27 +1371,87 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                         style={{ touchAction: 'pan-y' }}
                       />
 
-                      {/* Compact Status Line */}
-                      <div className="text-[11px] font-mono text-slate-400 flex items-center justify-between gap-2">
-                        {isActiveCourseUnentered ? (
-                          <span className="text-slate-400 truncate">
-                            Slide to simulate end-term score
-                          </span>
-                        ) : activeResult.targetRequirements.find(t => !t.alreadyAchieved && t.possible && t.grade !== 'D') ? (
-                          <span className="text-cyan-300 truncate">
-                            Next: <strong>{activeResult.targetRequirements.find(t => !t.alreadyAchieved && t.possible && t.grade !== 'D')?.requiredExternalRaw}</strong> for Grade {activeResult.targetRequirements.find(t => !t.alreadyAchieved && t.possible && t.grade !== 'D')?.grade}
-                          </span>
-                        ) : activeResult.totalWeightedScore >= activeResult.gradeCutoffs['A+'] ? (
-                          <span className="text-emerald-400 font-semibold truncate">
-                            ✓ Grade A+ Safe Zone ({activeResult.gradeCutoffs['A+']}+)
-                          </span>
-                        ) : (
-                          <span className="text-slate-400 truncate">
-                            Enter internal marks to unlock targets
-                          </span>
-                        )}
-                        <span className="text-slate-500 text-[10px] flex-shrink-0">{activeCourse.externalName.split('/')[0].trim()}</span>
-                      </div>
+                      {/* Live Pass Floor & Next-Grade Nudge / Ceiling Insight */}
+                      {(() => {
+                        const insight = getCourseExamInsight(activeCourse, activeResult, totalGradedCredits);
+                        if (!insight.passAlert && !insight.nudge && !insight.ceiling && !insight.isTopTier) {
+                          return (
+                            <div className="text-[11px] font-mono text-slate-400 flex items-center justify-between gap-2">
+                              <span className="truncate">
+                                {isActiveCourseUnentered ? 'Enter internals or slide to simulate' : 'Enter internal marks to unlock targets'}
+                              </span>
+                              <span className="text-slate-500 text-[10px] flex-shrink-0">{activeCourse.externalName.split('/')[0].trim()}</span>
+                            </div>
+                          );
+                        }
+                        return (
+                          <div className="space-y-1.5">
+                            {insight.passAlert && (
+                              insight.passAlert.possible ? (
+                                <button
+                                  type="button"
+                                  onClick={() => onUpdateExternal(activeCourse.id, insight.passAlert!.neededRaw)}
+                                  className={`w-full px-2.5 py-1.5 rounded-lg border text-[11px] font-mono font-semibold flex items-center justify-between gap-2 transition-all active:scale-[0.99] ${
+                                    insight.passAlert.urgent
+                                      ? 'bg-rose-950/50 border-rose-500/40 text-rose-200 hover:bg-rose-900/50'
+                                      : 'bg-amber-950/40 border-amber-500/35 text-amber-200 hover:bg-amber-900/40'
+                                  }`}
+                                >
+                                  <span className="flex items-center gap-1.5 truncate">
+                                    <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
+                                    <span>Need {insight.passAlert.neededRaw}/{activeCourse.externalRawMax} to pass</span>
+                                  </span>
+                                  <span className="text-[10px] uppercase opacity-80 flex-shrink-0">Tap</span>
+                                </button>
+                              ) : (
+                                <div className="w-full px-2.5 py-1.5 rounded-lg bg-rose-950/60 border border-rose-500/45 text-rose-200 text-[11px] font-mono font-semibold flex items-center gap-1.5">
+                                  <AlertTriangle className="w-3.5 h-3.5 text-rose-400 flex-shrink-0" />
+                                  <span>Red zone: Even {activeCourse.externalRawMax}/{activeCourse.externalRawMax} stays &lt; 40</span>
+                                </div>
+                              )
+                            )}
+
+                            {insight.nudge && (
+                              <button
+                                type="button"
+                                onClick={() => onUpdateExternal(activeCourse.id, insight.nudge!.requiredExternalRaw)}
+                                className="w-full px-2.5 py-1.5 rounded-lg bg-cyan-950/45 hover:bg-cyan-900/50 border border-cyan-500/35 text-[11px] font-mono text-cyan-200 flex items-center justify-between gap-2 transition-all active:scale-[0.99]"
+                              >
+                                <span className="flex items-center gap-1.5 truncate">
+                                  <ArrowUpRight className="w-3.5 h-3.5 text-cyan-400 flex-shrink-0" />
+                                  <span>
+                                    +{insight.nudge.deltaRaw} ext → <strong>{insight.nudge.nextGrade}</strong>
+                                  </span>
+                                </span>
+                                {insight.nudge.sgpaBoost > 0 && (
+                                  <span className="text-emerald-300 font-bold flex-shrink-0">
+                                    +{insight.nudge.sgpaBoost.toFixed(2)} SGPA
+                                  </span>
+                                )}
+                              </button>
+                            )}
+
+                            {insight.ceiling && (
+                              <div className="w-full px-2.5 py-1.5 rounded-lg bg-amber-950/35 border border-amber-500/30 text-[11px] font-mono text-amber-200 flex items-center justify-between gap-2">
+                                <span className="truncate">
+                                  Max {insight.ceiling.maxGrade} • Even {activeCourse.externalRawMax}/{activeCourse.externalRawMax} stays {insight.ceiling.maxGrade}
+                                </span>
+                                <span className="text-slate-500 text-[10px] flex-shrink-0">{activeCourse.externalName.split('/')[0].trim()}</span>
+                              </div>
+                            )}
+
+                            {insight.isTopTier && (
+                              <div className="w-full px-2.5 py-1.5 rounded-lg bg-emerald-950/35 border border-emerald-500/30 text-[11px] font-mono text-emerald-300 flex items-center justify-between gap-2">
+                                <span className="flex items-center gap-1.5">
+                                  <CheckCircle className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
+                                  <span>Top A+ tier reached ({activeResult.gradeCutoffs['A+']}+)</span>
+                                </span>
+                                <span className="text-slate-500 text-[10px] flex-shrink-0">{activeCourse.externalName.split('/')[0].trim()}</span>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
 
                       {/* Snap Feedback Toast */}
                       {snapFeedback && (

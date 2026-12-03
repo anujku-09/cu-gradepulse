@@ -12,17 +12,23 @@ import {
   Settings2,
   ArrowLeftRight,
   Zap,
+  Lock,
+  Unlock,
+  AlertTriangle,
+  ArrowUpRight,
 } from 'lucide-react';
 import { Course, CourseResult, GradeLevel, CourseType } from '../types';
-import { GRADE_COLORS, GRADE_POINTS } from '../utils/gradeCalculations';
+import { GRADE_COLORS, GRADE_POINTS, getCourseExamInsight } from '../utils/gradeCalculations';
 import { CourseRegexPasteBox } from './CourseRegexPasteBox';
 
 interface CourseBentoCardProps {
   course: Course;
   result: CourseResult;
+  totalGradedCredits?: number;
   isDetailedView: boolean;
   onUpdateExternal: (courseId: string, score: number) => void;
   onUpdateDirectGrade: (courseId: string, grade: GradeLevel) => void;
+  onLockGrade?: (courseId: string, grade: GradeLevel | undefined) => void;
   onUpdateDirectInternal: (courseId: string, score: number | undefined) => void;
   onUpdateComponentMarks: (courseId: string, componentId: string, score: number) => void;
   onToggleCourseExcluded: (courseId: string) => void;
@@ -36,9 +42,11 @@ interface CourseBentoCardProps {
 export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
   course,
   result,
+  totalGradedCredits,
   isDetailedView,
   onUpdateExternal,
   onUpdateDirectGrade,
+  onLockGrade,
   onUpdateDirectInternal,
   onUpdateComponentMarks,
   onToggleCourseExcluded,
@@ -49,6 +57,7 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
 }) => {
   const [isAccordionOpen, setIsAccordionOpen] = useState(false);
   const [showRegexBox, setShowRegexBox] = useState(false);
+  const [showGradeLockBar, setShowGradeLockBar] = useState(false);
 
   const {
     predictedGrade,
@@ -60,7 +69,8 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
   } = result;
 
   const isExcluded = !!course.isExcluded;
-  const isUnentered = totalWeightedScore === 0;
+  const isLocked = !!course.lockedGrade && course.type !== 'DirectGrade';
+  const isUnentered = !isLocked && totalWeightedScore === 0;
   const theme = isExcluded
     ? {
         text: 'text-slate-500',
@@ -77,6 +87,8 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
   const internalPercent = Math.min(100, Math.round(internalRatio * 100));
 
   const gradePills: GradeLevel[] = ['A+', 'A', 'B+', 'B', 'C+', 'C', 'F'];
+  const lockGradePills: GradeLevel[] = ['A+', 'A', 'B+', 'B', 'C+', 'C', 'D', 'F'];
+  const examInsight = getCourseExamInsight(course, result, totalGradedCredits);
 
   const attendanceComp = course.components.find(
     (c) => c.category === 'Attendance' || c.name.toLowerCase().includes('attendance')
@@ -175,6 +187,31 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
               <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border border-rose-500/30 bg-rose-950/40 text-rose-300 whitespace-nowrap">
                 Excluded
               </span>
+            ) : course.type !== 'DirectGrade' && onLockGrade ? (
+              <button
+                type="button"
+                onClick={() => setShowGradeLockBar(!showGradeLockBar)}
+                title="Tap to lock an expected grade (updates SGPA live)"
+                className="flex items-center gap-1.5 group cursor-pointer"
+              >
+                {!isUnentered && !isLocked && (
+                  <span className="text-[10px] font-mono text-slate-400 hidden sm:inline">
+                    {totalWeightedScore.toFixed(0)}
+                  </span>
+                )}
+                {isUnentered ? (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-medium border border-white/15 bg-obsidian-850 text-slate-300 hover:border-cyan-400/50 hover:text-cyan-300 transition-colors whitespace-nowrap flex items-center gap-1">
+                    <span>Pending</span>
+                    <ChevronDown className="w-2.5 h-2.5 opacity-70" />
+                  </span>
+                ) : (
+                  <span className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold font-mono border whitespace-nowrap flex items-center gap-1 transition-all group-hover:ring-1 group-hover:ring-cyan-400/50 ${theme.bg} ${theme.border} ${theme.text}`}>
+                    {isLocked && <Lock className="w-2.5 h-2.5" />}
+                    <span>{predictedGrade} ({gradePoint})</span>
+                    <ChevronDown className="w-2.5 h-2.5 opacity-75" />
+                  </span>
+                )}
+              </button>
             ) : isUnentered ? (
               <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-medium border border-white/10 bg-obsidian-850 text-slate-400 whitespace-nowrap">
                 Pending
@@ -191,6 +228,54 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
             )}
           </div>
         </div>
+
+        {/* Optional Quick Grade-Lock Picker */}
+        {showGradeLockBar && !isExcluded && course.type !== 'DirectGrade' && onLockGrade && (
+          <div className="mt-2 p-1.5 rounded-xl bg-obsidian-950/90 border border-cyan-500/30 space-y-1.5 animate-fade-in">
+            <div className="flex items-center justify-between px-1 text-[10px] font-mono">
+              <span className="text-cyan-300 font-semibold flex items-center gap-1">
+                <Lock className="w-2.5 h-2.5" />
+                <span>Quick Grade Lock (SGPA Play)</span>
+              </span>
+              {isLocked && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onLockGrade(course.id, undefined);
+                    setShowGradeLockBar(false);
+                  }}
+                  className="text-amber-300 hover:text-amber-200 font-bold flex items-center gap-0.5"
+                >
+                  <Unlock className="w-2.5 h-2.5" />
+                  <span>Unlock</span>
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-8 gap-1">
+              {lockGradePills.map((g) => {
+                const active = course.lockedGrade === g;
+                const gTheme = GRADE_COLORS[g];
+                return (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => {
+                      onLockGrade(course.id, active ? undefined : g);
+                      setShowGradeLockBar(false);
+                    }}
+                    className={`py-1 rounded-md text-[10px] font-mono font-bold border transition-all ${
+                      active
+                        ? `${gTheme.bg} ${gTheme.border} ${gTheme.text} ring-1 ring-cyan-400/60`
+                        : 'bg-obsidian-900 text-slate-300 border-white/10 hover:border-cyan-500/40 hover:text-white'
+                    }`}
+                  >
+                    {g}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* 2. Aligned Subject Title */}
         <h3
@@ -609,6 +694,87 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
                 <div className="text-[10px] font-mono text-slate-400 flex items-center justify-between pt-0.5">
                   <span>Score: {totalWeightedScore.toFixed(1)}/100</span>
                   <span>A+ ≥{result.gradeCutoffs['A+']}</span>
+                </div>
+              )}
+
+              {/* Locked Grade Active Notice */}
+              {isLocked && onLockGrade && (
+                <div className="px-2 py-1 rounded-lg bg-cyan-950/40 border border-cyan-500/30 flex items-center justify-between gap-2 text-[10px] font-mono">
+                  <span className="text-cyan-200 flex items-center gap-1 truncate">
+                    <Lock className="w-2.5 h-2.5 text-cyan-400 flex-shrink-0" />
+                    <span className="truncate">Simulated at {course.lockedGrade} • Marks saved</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onLockGrade(course.id, undefined)}
+                    className="text-amber-300 hover:text-amber-200 font-bold flex items-center gap-0.5 flex-shrink-0"
+                  >
+                    <Unlock className="w-2.5 h-2.5" />
+                    <span>Unlock</span>
+                  </button>
+                </div>
+              )}
+
+              {/* Micro-Insights: Pass Floor Alert + Next-Grade Nudge / Ceiling */}
+              {(examInsight.passAlert || examInsight.nudge || examInsight.ceiling || examInsight.isTopTier) && (
+                <div className="space-y-1 pt-0.5">
+                  {examInsight.passAlert && (
+                    examInsight.passAlert.possible ? (
+                      <button
+                        type="button"
+                        onClick={() => onUpdateExternal(course.id, examInsight.passAlert!.neededRaw)}
+                        className={`w-full px-2 py-1 rounded-lg border text-[10px] font-mono font-semibold flex items-center justify-between gap-1.5 transition-all active:scale-[0.99] ${
+                          examInsight.passAlert.urgent
+                            ? 'bg-rose-950/50 border-rose-500/40 text-rose-200 hover:bg-rose-900/50'
+                            : 'bg-amber-950/40 border-amber-500/35 text-amber-200 hover:bg-amber-900/40'
+                        }`}
+                      >
+                        <span className="flex items-center gap-1 truncate">
+                          <AlertTriangle className="w-3 h-3 flex-shrink-0" />
+                          <span>Need {examInsight.passAlert.neededRaw}/{course.externalRawMax} to pass</span>
+                        </span>
+                        <span className="text-[9px] uppercase tracking-wider opacity-80 flex-shrink-0">Tap</span>
+                      </button>
+                    ) : (
+                      <div className="w-full px-2 py-1 rounded-lg bg-rose-950/60 border border-rose-500/45 text-rose-200 text-[10px] font-mono font-semibold flex items-center gap-1">
+                        <AlertTriangle className="w-3 h-3 text-rose-400 flex-shrink-0" />
+                        <span>Red zone: Even {course.externalRawMax}/{course.externalRawMax} stays &lt; 40</span>
+                      </div>
+                    )
+                  )}
+
+                  {examInsight.nudge && (
+                    <button
+                      type="button"
+                      onClick={() => onUpdateExternal(course.id, examInsight.nudge!.requiredExternalRaw)}
+                      className="w-full px-2 py-1 rounded-lg bg-cyan-950/40 hover:bg-cyan-900/45 border border-cyan-500/30 text-[10px] font-mono text-cyan-200 flex items-center justify-between gap-1.5 transition-all active:scale-[0.99]"
+                    >
+                      <span className="flex items-center gap-1 truncate">
+                        <ArrowUpRight className="w-3 h-3 text-cyan-400 flex-shrink-0" />
+                        <span>
+                          +{examInsight.nudge.deltaRaw} ext → <strong>{examInsight.nudge.nextGrade}</strong>
+                        </span>
+                      </span>
+                      {examInsight.nudge.sgpaBoost > 0 && (
+                        <span className="text-emerald-300 font-bold flex-shrink-0">
+                          +{examInsight.nudge.sgpaBoost.toFixed(2)} SGPA
+                        </span>
+                      )}
+                    </button>
+                  )}
+
+                  {examInsight.ceiling && (
+                    <div className="w-full px-2 py-1 rounded-lg bg-amber-950/35 border border-amber-500/30 text-[10px] font-mono text-amber-200 flex items-center gap-1 truncate">
+                      <span>Max {examInsight.ceiling.maxGrade} • Even {course.externalRawMax}/{course.externalRawMax} stays {examInsight.ceiling.maxGrade}</span>
+                    </div>
+                  )}
+
+                  {examInsight.isTopTier && (
+                    <div className="w-full px-2 py-1 rounded-lg bg-emerald-950/35 border border-emerald-500/30 text-[10px] font-mono text-emerald-300 flex items-center gap-1">
+                      <CheckCircle className="w-3 h-3 text-emerald-400 flex-shrink-0" />
+                      <span>Top A+ tier reached</span>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

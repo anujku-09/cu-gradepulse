@@ -199,12 +199,13 @@ export function calculateCourseResult(course: Course, globalCutoffs: GradeCutoff
   // is PENDING, NOT an F-Grade backlog!
   const hasUserEnteredAnyMarks = hasAnyInternalEntered || hasExternalTargetEntered;
 
-  let predictedGrade: GradeLevel = determineGrade(totalWeightedScore, cutoffs);
+  const isLocked = !!course.lockedGrade;
+  let predictedGrade: GradeLevel = isLocked ? course.lockedGrade! : determineGrade(totalWeightedScore, cutoffs);
   let gradePoint = GRADE_POINTS[predictedGrade];
 
-  // A backlog is ONLY real if user has entered marks AND still fails (< 40)
+  // A backlog is ONLY real if user has entered marks (or locked F) AND fails (< 40)
   const isExcluded = !!course.isExcluded;
-  const isBacklog = !isExcluded && course.credits > 0 && hasUserEnteredAnyMarks && predictedGrade === 'F';
+  const isBacklog = !isExcluded && course.credits > 0 && (hasUserEnteredAnyMarks || isLocked) && predictedGrade === 'F';
 
   const effectiveCredits = isExcluded || course.credits <= 0 ? 0 : course.credits;
 
@@ -289,8 +290,8 @@ export function calculateSemester(
       continue;
     }
 
-    // Check if user has entered marks in this course
-    const hasMarks = res.weightedInternalScore > 0 || res.weightedExternalScore > 0;
+    // Check if user has entered marks or locked a gut-feeling grade in this course
+    const hasMarks = res.weightedInternalScore > 0 || res.weightedExternalScore > 0 || !!course.lockedGrade;
     if (course.type !== 'DirectGrade' && hasMarks) {
       hasAnyCoreMarksEntered = true;
     }
@@ -382,4 +383,88 @@ export function calculateCgpaForecast(
     predictedCgpa,
     cgpaDelta
   };
+}
+
+export interface CourseExamInsight {
+  passAlert: {
+    possible: boolean;
+    neededRaw: number;
+    urgent: boolean;
+  } | null;
+  nudge: {
+    nextGrade: GradeLevel;
+    requiredExternalRaw: number;
+    deltaRaw: number;
+    sgpaBoost: number;
+  } | null;
+  ceiling: {
+    maxGrade: GradeLevel;
+  } | null;
+  isTopTier: boolean;
+}
+
+const INSIGHT_GRADE_ORDER: GradeLevel[] = ['F', 'D', 'C', 'C+', 'B', 'B+', 'A', 'A+'];
+
+/**
+ * Computes actionable single-card exam insights from entered marks:
+ * pass-floor alert, next-grade nudge (+SGPA boost), or mathematical ceiling.
+ */
+export function getCourseExamInsight(
+  course: Course,
+  result: CourseResult,
+  totalGradedCredits?: number
+): CourseExamInsight {
+  const hasMarks = result.weightedInternalScore > 0 || result.weightedExternalScore > 0;
+  if (course.type === 'DirectGrade' || course.externalRawMax <= 0 || course.credits <= 0 || !hasMarks) {
+    return { passAlert: null, nudge: null, ceiling: null, isTopTier: false };
+  }
+
+  const realGrade = determineGrade(result.totalWeightedScore, result.gradeCutoffs);
+  const realGradePoint = GRADE_POINTS[realGrade];
+  const passReq = result.targetRequirements.find((t) => t.grade === 'D');
+
+  let passAlert: CourseExamInsight['passAlert'] = null;
+  if (passReq && !passReq.alreadyAchieved) {
+    if (!passReq.possible) {
+      passAlert = { possible: false, neededRaw: 0, urgent: true };
+    } else if (realGrade === 'F' || passReq.requiredExternalRaw >= course.externalRawMax * 0.35) {
+      passAlert = {
+        possible: true,
+        neededRaw: passReq.requiredExternalRaw,
+        urgent: realGrade === 'F' || passReq.requiredExternalRaw >= course.externalRawMax * 0.5,
+      };
+    }
+  }
+
+  const idx = INSIGHT_GRADE_ORDER.indexOf(realGrade);
+  const nextGrade = idx >= 0 && idx < INSIGHT_GRADE_ORDER.length - 1 ? INSIGHT_GRADE_ORDER[idx + 1] : null;
+
+  if (!nextGrade) {
+    return { passAlert: null, nudge: null, ceiling: null, isTopTier: true };
+  }
+
+  const nextReq = result.targetRequirements.find((t) => t.grade === nextGrade);
+  let nudge: CourseExamInsight['nudge'] = null;
+  let ceiling: CourseExamInsight['ceiling'] = null;
+
+  if (nextReq?.possible) {
+    if (!(nextGrade === 'D' && passAlert?.possible)) {
+      const rawDelta = Math.round((nextReq.requiredExternalRaw - course.externalTargetScore) * 10) / 10;
+      const deltaRaw = rawDelta > 0 ? rawDelta : 0.5;
+      const sgpaBoost =
+        totalGradedCredits && totalGradedCredits > 0 && !course.isExcluded
+          ? Math.round((((GRADE_POINTS[nextGrade] - realGradePoint) * course.credits) / totalGradedCredits) * 100) / 100
+          : 0;
+      nudge = {
+        nextGrade,
+        requiredExternalRaw: nextReq.requiredExternalRaw,
+        deltaRaw,
+        sgpaBoost,
+      };
+    }
+  } else if (realGrade !== 'F') {
+    ceiling = { maxGrade: realGrade };
+  }
+
+  return { passAlert, nudge, ceiling, isTopTier: false };
 }
