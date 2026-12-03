@@ -829,7 +829,12 @@ export const App: React.FC = () => {
               </p>
               <button
                 type="button"
-                onClick={() => { setSearchQuery(''); setFilterGroup('ALL'); }}
+                onClick={() => { 
+                    setSearchQuery('');
+                    setFilterGroup('ALL');
+                    setFilterMode('ALL');
+                    setFilterCredits('ALL');
+                 }}
                 className="px-4 py-2 rounded-xl bg-cyan-950 text-cyan-300 border border-cyan-700/60 text-xs font-semibold transition-all hover:bg-cyan-900"
               >
                 Reset Search & Filter
@@ -845,7 +850,7 @@ export const App: React.FC = () => {
               <Zap className="w-4 h-4 text-cyan-400 flex-shrink-0" />
               <span>Chandigarh University Weightage & SGPA Formula</span>
             </h4>
-            <p className="text-xs text-slate-400 leading-relaxed max-w-2xl">
+              <p className="hidden sm:block text-xs text-slate-400 leading-relaxed max-w-2xl">
               Internal marks scale using <code className="text-cyan-300 font-mono">Weighted_Score = (Raw_Obtained / Raw_Max) * Weightage</code>. In CSE {SEMESTER_METADATA[currentSemester].title}, high-credit courses drive the majority of your SGPA weight. Keep external targets aligned with the live tick-marks on each course slider.
             </p>
           </div>
