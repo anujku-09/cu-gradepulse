@@ -60,15 +60,15 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <header className="sticky top-0 z-[60] w-full max-w-[100vw] overflow-x-hidden border-b border-white/[0.08] bg-obsidian-950/95 backdrop-blur-xl transition-all select-none">
       {/* Unified Single Navbar: h-14 (56px) on mobile/tablet, h-16 (64px) on desktop */}
-      <div className="w-full max-w-[1700px] mx-auto px-2 sm:px-4 lg:px-6 h-14 sm:h-16 flex items-center justify-between gap-1 sm:gap-2">
+      <div className="w-full max-w-[1700px] mx-auto px-1.5 sm:px-4 lg:px-6 h-14 sm:h-16 flex items-center justify-between gap-1 sm:gap-2">
         
         {/* ============================================================== */}
         {/* LEFT: Brand Logo + Title + Cohort Section Pill                 */}
         {/* ============================================================== */}
-        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-shrink">
+        <div className="flex items-center gap-1 sm:gap-2 min-w-0 flex-shrink">
           {/* Logo Icon */}
-          <div className="relative flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-gradient-to-br from-cyan-500/20 via-indigo-500/20 to-violet-500/20 border border-cyan-500/30 shadow-[0_0_15px_rgba(6,182,212,0.25)] flex-shrink-0">
-            <Gauge className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-cyan-400" />
+          <div className="relative flex items-center justify-center w-6 h-6 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-gradient-to-br from-cyan-500/20 via-indigo-500/20 to-violet-500/20 border border-cyan-500/30 shadow-[0_0_15px_rgba(6,182,212,0.25)] flex-shrink-0">
+            <Gauge className="w-3 h-3 sm:w-4 sm:h-4 text-cyan-400" />
             <span className="absolute -top-0.5 -right-0.5 flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-cyan-500"></span>
@@ -243,11 +243,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={onOpenFeedback}
-              className="flex items-center justify-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-rose-950/60 to-pink-950/50 hover:from-rose-900/70 hover:to-pink-900/60 text-rose-200 border border-rose-500/35 hover:border-rose-400/60 transition-all text-xs font-semibold shadow-[0_0_12px_rgba(244,63,94,0.18)] active:scale-95 touch-manipulation flex-shrink-0 min-h-[34px]"
+              className="flex items-center justify-center gap-1 px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-lg bg-gradient-to-r from-rose-950/60 to-pink-950/50 hover:from-rose-900/70 hover:to-pink-900/60 text-rose-200 border border-rose-500/35 hover:border-rose-400/60 transition-all text-xs font-semibold shadow-[0_0_12px_rgba(244,63,94,0.18)] active:scale-95 touch-manipulation flex-shrink-0 min-h-[28px] sm:min-h-[34px]"
               title={`Support Creator (${globalHearts && globalHearts > 0 ? `${globalHearts.toLocaleString()} Hearts Received` : 'Send Love & Feedback'})`}
             >
-              <Heart className="w-3.5 h-3.5 text-rose-400 fill-rose-500 animate-pulse flex-shrink-0" />
-              <span className="font-mono text-[11px] font-bold tabular-nums">
+              <Heart className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-rose-400 fill-rose-500 animate-pulse flex-shrink-0" />
+              <span className="font-mono text-[10px] sm:text-[11px] font-bold tabular-nums">
                 {globalHearts && globalHearts > 0 ? globalHearts.toLocaleString() : 'Love'}
               </span>
               <span className="hidden lg:inline font-sans text-[11px] font-semibold text-rose-200/90">
@@ -259,10 +259,10 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Reset Marks Button (All devices) */}
           <button
             onClick={onResetAll}
-            className="flex items-center justify-center p-1.5 sm:p-2 rounded-lg bg-obsidian-850 hover:bg-rose-950/40 text-slate-400 hover:text-rose-400 border border-white/10 transition-all active:scale-95 touch-manipulation flex-shrink-0"
+            className="flex items-center justify-center p-1 sm:p-2 rounded-lg bg-obsidian-850 hover:bg-rose-950/40 text-slate-400 hover:text-rose-400 border border-white/10 transition-all active:scale-95 touch-manipulation flex-shrink-0"
             title="Reset All Marks to Zero"
           >
-            <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <RotateCcw className="w-3 h-3 sm:w-4 sm:h-4" />
           </button>
         </div>
 
