@@ -131,6 +131,19 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
   const [showSingleSubjectModal, setShowSingleSubjectModal] = useState(false);
   const [singleSubjectTab, setSingleSubjectTab] = useState<'summary' | 'breakdown'>('summary');
   const [snapFeedback, setSnapFeedback] = useState<string | null>(null);
+  const [showTrackGrid, setShowTrackGrid] = useState(false);
+
+  const isCourseEntered = (c: Course, res?: CourseResult) =>
+    c.type === 'DirectGrade'
+      ? !!c.directGrade
+      : !!c.lockedGrade || (!!res && (res.weightedInternalScore > 0 || res.weightedExternalScore > 0));
+
+  const batchYearLabel: Record<string, string> = {
+    '26': '1st Yr',
+    '25': '2nd Yr',
+    '24': '3rd Yr',
+    '23': '4th Yr',
+  };
 
   const currentTrack = COHORT_TRACKS_INFO.find(t => t.id === currentTrackId) || COHORT_TRACKS_INFO[0];
 
@@ -353,7 +366,8 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                 {orderedCourses.map((c, idx) => {
                   const stepNum = idx + 1;
                   const res = results[c.id];
-                  const gradeBadge = res?.predictedGrade ? `[${res.predictedGrade}]` : '';
+                  const entered = isCourseEntered(c, res);
+                  const gradeBadge = entered && res?.predictedGrade ? `[${res.predictedGrade}]` : '';
                   return (
                     <option key={c.id} value={stepNum}>
                       {stepNum}. {c.code} {gradeBadge}
@@ -432,7 +446,8 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                 {orderedCourses.map((c, idx) => {
                   const stepNum = idx + 1;
                   const res = results[c.id];
-                  const gradeBadge = res?.predictedGrade ? `[Grade ${res.predictedGrade}]` : '';
+                  const entered = isCourseEntered(c, res);
+                  const gradeBadge = entered && res?.predictedGrade ? `[Grade ${res.predictedGrade}]` : '';
                   return (
                     <option key={c.id} value={stepNum}>
                       {stepNum}. {c.code} - {c.name.slice(0, 16)} {gradeBadge}
@@ -530,8 +545,8 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                 }`}
               >
                 <span>{label}</span>
-                {res?.predictedGrade && !res.isBacklog && (
-                  <span className="text-[9px] font-bold text-cyan-400">
+                {course && isCourseEntered(course, res ?? undefined) && res?.predictedGrade && (
+                  <span className={`text-[9px] font-bold ${res.isBacklog ? 'text-rose-400' : 'text-cyan-400'}`}>
                     {res.predictedGrade}
                   </span>
                 )}
@@ -563,25 +578,25 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
             >
               <div className="absolute top-0 right-0 w-64 h-64 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
               
-              <div className="text-center space-y-1.5 mb-4 sm:mb-5">
+              <div className="text-center space-y-1.5 mb-4">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-cyan-950/80 text-cyan-300 border border-cyan-800/60">
                   <GraduationCap className="w-3.5 h-3.5" />
-                  BE CSE • Batch &apos;{batchYear} • Semester {semMeta.roman}
+                  CU BE CSE • All Semesters (1–8) • Batch &apos;{batchYear} ({batchYearLabel[batchYear] || 'CSE'})
                 </span>
                 <h2 className="text-lg sm:text-2xl font-extrabold text-white tracking-tight">
                   {semMeta.title} Quick Subject Hub
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-400 max-w-lg mx-auto">
-                  Tap any subject to enter marks, or go straight to Dashboard.
+                  Select your Batch &amp; Semester, tap any subject to enter marks, or jump to Dashboard.
                 </p>
               </div>
 
               {/* BATCH YEAR & SEMESTER (1–8) AUTO-MAPPED SELECTOR */}
               {(onSelectBatch || onSelectSemester) && (
-                <div className="mb-5 p-3 rounded-xl bg-obsidian-900/90 border border-white/10 space-y-3 text-left">
+                <div className="mb-4 p-3 rounded-xl bg-obsidian-900/90 border border-white/10 space-y-2.5 text-left">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <span className="text-[11px] font-bold text-slate-300 uppercase tracking-wider font-mono">
-                      Pick Batch &amp; Semester (1–8)
+                      Pick Batch Year &amp; Semester (1–8)
                     </span>
 
                     {onSelectBatch && (
@@ -593,13 +608,14 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                               key={b}
                               type="button"
                               onClick={() => onSelectBatch(b)}
-                              className={`min-h-[38px] sm:min-h-[30px] px-2.5 py-1 rounded-lg text-xs font-mono font-bold transition-all touch-manipulation ${
+                              className={`min-h-[36px] sm:min-h-[30px] px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold transition-all touch-manipulation flex items-center gap-1 ${
                                 active
                                   ? 'bg-gradient-to-r from-cyan-500/25 to-indigo-500/25 text-cyan-300 border border-cyan-500/50 shadow-[0_0_10px_rgba(6,182,212,0.2)]'
                                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
                               }`}
                             >
-                              &apos;{b}
+                              <span>&apos;{b}</span>
+                              <span className="text-[9px] opacity-75 font-normal">({batchYearLabel[b] || ''})</span>
                             </button>
                           );
                         })}
@@ -638,65 +654,96 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                 </div>
               )}
 
-              {/* ELECTIVE COHORT TRACK (Sem 5 Only) */}
+              {/* COLLAPSIBLE ELECTIVE COHORT TRACK (Sem 5 Only) */}
               {currentSemester === 5 && (
-                <div className="space-y-2.5 mb-4 text-left">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-                      <span>Elective Track:</span>
-                      <MicroTooltip content="Select your Sem 5 section's specialization track. Core marks are preserved when switching." />
-                    </span>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-800/60 font-semibold">
-                      9 Tracks
-                    </span>
+                <div className="space-y-2 mb-4 text-left">
+                  <div className="p-2.5 rounded-xl bg-obsidian-900/90 border border-white/10 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-base flex-shrink-0">{currentTrack.icon}</span>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs font-bold text-cyan-300 truncate">{currentTrack.name}</span>
+                          <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-white/5 border border-white/10 text-slate-400">
+                            {currentTrack.badge}
+                          </span>
+                          <MicroTooltip content="Select your Sem 5 section's specialization track. Core marks are preserved when switching." />
+                        </div>
+                        <span className="text-[10px] text-slate-400 block truncate">
+                          {currentTrack.electiveHighlight}
+                        </span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowTrackGrid(!showTrackGrid)}
+                      className="px-2.5 py-1.5 rounded-lg bg-cyan-950/70 hover:bg-cyan-900/70 border border-cyan-500/40 text-cyan-300 text-[11px] font-mono font-semibold flex items-center gap-1 transition-all flex-shrink-0"
+                    >
+                      <span>{showTrackGrid ? 'Hide Tracks' : 'Switch Track (9)'}</span>
+                      <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showTrackGrid ? 'rotate-180' : ''}`} />
+                    </button>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {COHORT_TRACKS_INFO.map(track => {
-                      const isSelected = track.id === currentTrackId;
-                      return (
-                        <button
-                          key={track.id}
-                          type="button"
-                          onClick={() => onSelectTrack(track.id)}
-                          className={`p-2 sm:p-2.5 rounded-xl border text-left transition-all flex items-center gap-2 active:scale-95 touch-manipulation ${
-                            isSelected
-                              ? 'bg-gradient-to-r from-cyan-950/80 to-indigo-950/80 border-cyan-500 text-white shadow-[0_0_15px_rgba(6,182,212,0.25)] ring-1 ring-cyan-500/50'
-                              : 'bg-obsidian-900/80 hover:bg-obsidian-850 border-white/10 text-slate-300'
-                          }`}
-                        >
-                          <span className="text-base sm:text-lg flex-shrink-0">{track.icon}</span>
-                          <div className="min-w-0 flex-1">
-                            <span className={`text-[11px] sm:text-xs font-bold block leading-tight truncate ${isSelected ? 'text-cyan-300' : 'text-slate-200'}`}>
-                              {track.name}
-                            </span>
-                            <span className="text-[9px] text-slate-400 block truncate font-mono mt-0.5">
-                              {track.badge}
-                            </span>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
+                  {showTrackGrid && (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 animate-fadeIn">
+                      {COHORT_TRACKS_INFO.map(track => {
+                        const isSelected = track.id === currentTrackId;
+                        return (
+                          <button
+                            key={track.id}
+                            type="button"
+                            onClick={() => {
+                              onSelectTrack(track.id);
+                              setShowTrackGrid(false);
+                            }}
+                            className={`p-2 sm:p-2.5 rounded-xl border text-left transition-all flex items-center gap-2 active:scale-95 touch-manipulation ${
+                              isSelected
+                                ? 'bg-gradient-to-r from-cyan-950/80 to-indigo-950/80 border-cyan-500 text-white shadow-[0_0_15px_rgba(6,182,212,0.25)] ring-1 ring-cyan-500/50'
+                                : 'bg-obsidian-900/80 hover:bg-obsidian-850 border-white/10 text-slate-300'
+                            }`}
+                          >
+                            <span className="text-base sm:text-lg flex-shrink-0">{track.icon}</span>
+                            <div className="min-w-0 flex-1">
+                              <span className={`text-[11px] sm:text-xs font-bold block leading-tight truncate ${isSelected ? 'text-cyan-300' : 'text-slate-200'}`}>
+                                {track.name}
+                              </span>
+                              <span className="text-[9px] text-slate-400 block truncate font-mono mt-0.5">
+                                {track.badge}
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               )}
 
               {/* CLICKABLE SUBJECT SELECTOR HUB (All Semesters 1–8) */}
-              <div className="mb-5 p-3 sm:p-3.5 rounded-xl bg-obsidian-850/80 border border-cyan-500/25 text-left space-y-2.5">
+              <div className="mb-4 p-3 sm:p-3.5 rounded-xl bg-obsidian-850/80 border border-cyan-500/25 text-left space-y-2.5">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span className="text-xs font-bold text-cyan-300">
-                    {currentSemester === 5 ? `${currentTrack.name} Subjects` : `${semMeta.title}: ${semMeta.subtitle}`}
-                  </span>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                    <span className="text-xs font-bold text-cyan-300">
+                      {currentSemester === 5 ? `${currentTrack.name} Subjects` : `${semMeta.title}: ${semMeta.subtitle}`}
+                    </span>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-950/70 text-emerald-300 border border-emerald-500/30">
+                      {orderedCourses.length} Subjects • {orderedCourses.filter(c => !c.isExcluded).reduce((s, c) => s + c.credits, 0).toFixed(1)} Cr
+                    </span>
                     {liveSgpa > 0 && (
                       <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-cyan-950/80 text-cyan-300 border border-cyan-500/40">
                         SGPA {liveSgpa.toFixed(2)}
                       </span>
                     )}
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-950/70 text-emerald-300 border border-emerald-500/30">
-                      {orderedCourses.length} Subjects • {orderedCourses.filter(c => !c.isExcluded).reduce((s, c) => s + c.credits, 0).toFixed(1)} Cr
-                    </span>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={handleSkipToDashboard}
+                    className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-cyan-500/20 to-indigo-500/20 hover:from-cyan-500/30 hover:to-indigo-500/30 text-cyan-200 border border-cyan-400/40 text-[11px] font-bold flex items-center gap-1 transition-all active:scale-95"
+                  >
+                    <span>Dashboard</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </button>
                 </div>
 
                 {/* Interactive Subject Picker Cards */}

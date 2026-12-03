@@ -811,15 +811,15 @@ export function getCoursesTemplate(isSample: boolean = false): Course[] {
     {
       id: 'course-pe2',
       code: 'PE-2',
-      name: 'PE-II: Big Data / Cyber Threat ()',
+      name: 'PE-II: Big Data / Cyber Threat (NPTEL)',
       credits: 3.0,
       type: 'DirectGrade',
       group: 'B',
-      externalName: ' Certificate Score',
+      externalName: 'NPTEL Certificate Score',
       externalRawMax: 100,
       externalWeightage: 100,
       externalTargetScore: isSample ? 85 : 0,
-      directGrade: isSample ? 'A' : 'B',
+      directGrade: isSample ? 'A' : undefined,
       components: []
     },
 
@@ -1180,7 +1180,7 @@ export function getElectivesForTrack(trackId: CohortTrackId, isSample = false): 
           externalRawMax: 100,
           externalWeightage: 100,
           externalTargetScore: isSample ? 85 : 0,
-          directGrade: isSample ? 'A' : 'B',
+          directGrade: isSample ? 'A' : undefined,
           components: []
         },
         {
@@ -1211,7 +1211,7 @@ export function getElectivesForTrack(trackId: CohortTrackId, isSample = false): 
           externalRawMax: 100,
           externalWeightage: 100,
           externalTargetScore: isSample ? 85 : 0,
-          directGrade: isSample ? 'A' : 'B',
+          directGrade: isSample ? 'A' : undefined,
           components: []
         },
         {
@@ -1302,7 +1302,7 @@ export function getElectivesForTrack(trackId: CohortTrackId, isSample = false): 
           externalRawMax: 100,
           externalWeightage: 100,
           externalTargetScore: isSample ? 85 : 0,
-          directGrade: isSample ? 'A+' : 'A',
+          directGrade: isSample ? 'A+' : undefined,
           components: []
         },
         {
@@ -1316,7 +1316,7 @@ export function getElectivesForTrack(trackId: CohortTrackId, isSample = false): 
           externalRawMax: 100,
           externalWeightage: 100,
           externalTargetScore: isSample ? 80 : 0,
-          directGrade: isSample ? 'A' : 'B+',
+          directGrade: isSample ? 'A' : undefined,
           components: []
         }
       ];
@@ -1335,7 +1335,7 @@ export function getElectivesForTrack(trackId: CohortTrackId, isSample = false): 
           externalRawMax: 100,
           externalWeightage: 100,
           externalTargetScore: isSample ? 85 : 0,
-          directGrade: isSample ? 'A' : 'B',
+          directGrade: isSample ? 'A' : undefined,
           components: []
         },
         {
