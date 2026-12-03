@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import { 
@@ -1791,15 +1792,15 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
       </div>
 
       {/* ============================================================== */}
-      {/* 4. SINGLE SUBJECT RESULT & QUICK EXIT MODAL                     */}
+      {/* 4. SINGLE SUBJECT RESULT & QUICK EXIT MODAL (Portaled to body) */}
       {/* ============================================================== */}
-      {showSingleSubjectModal && activeCourse && activeResult && (
-        <div className="fixed inset-0 z-[70] bg-obsidian-950/90 backdrop-blur-md flex flex-col justify-end sm:justify-center p-0 sm:p-4 animate-fadeIn select-none">
+      {showSingleSubjectModal && activeCourse && activeResult && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 z-[120] bg-obsidian-950/90 backdrop-blur-md flex flex-col justify-end sm:justify-center p-0 sm:p-4 animate-fadeIn select-none">
           {/* Backdrop dismiss click */}
-          <div className="fixed inset-0" onClick={() => setShowSingleSubjectModal(false)} />
+          <div className="absolute inset-0" onClick={() => setShowSingleSubjectModal(false)} />
 
           {/* Modal Container: Native Sheet on mobile, centered card on desktop */}
-          <div className="relative w-full max-w-lg bg-obsidian-900 border-t sm:border border-cyan-500/30 rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[88vh] mx-auto z-10">
+          <div className="relative w-full max-w-lg bg-obsidian-900 border-t sm:border border-cyan-500/30 rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88vh] mx-auto z-10">
             
             {/* Mobile Sheet Grab Handle */}
             <div className="sm:hidden w-12 h-1 bg-white/20 rounded-full mx-auto my-2 flex-shrink-0" />
@@ -1875,25 +1876,31 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                       </span>
                       <div className="flex items-baseline gap-2 flex-wrap">
                         <span className={`text-2xl sm:text-3xl font-extrabold font-mono ${
-                          GRADE_COLORS[activeResult.predictedGrade]?.text || 'text-cyan-300'
+                          isActiveCourseUnentered
+                            ? GRADE_COLORS['PENDING'].text
+                            : GRADE_COLORS[activeResult.predictedGrade]?.text || 'text-cyan-300'
                         }`}>
-                          Grade {activeResult.predictedGrade}
+                          {isActiveCourseUnentered ? 'Pending' : `Grade ${activeResult.predictedGrade}`}
                         </span>
                         <span className="text-xs font-mono text-slate-300 font-semibold">
-                          ({activeResult.gradePoint} Grade Points)
+                          ({isActiveCourseUnentered ? '--' : activeResult.gradePoint} Grade Points)
                         </span>
                       </div>
                       <span className="text-[11px] font-mono text-slate-400 mt-1 block">
-                        Contributes <strong className="text-cyan-300">{(activeCourse.credits * activeResult.gradePoint).toFixed(1)}</strong> Credit Points to SGPA
+                        {isActiveCourseUnentered ? (
+                          'Enter marks to calculate SGPA contribution'
+                        ) : (
+                          <>Contributes <strong className="text-cyan-300">{(activeCourse.credits * activeResult.gradePoint).toFixed(1)}</strong> Credit Points to SGPA</>
+                        )}
                       </span>
                     </div>
 
                     <div className={`w-13 h-13 sm:w-14 sm:h-14 rounded-2xl flex flex-col items-center justify-center font-mono font-bold text-xl flex-shrink-0 border ${
-                      GRADE_COLORS[activeResult.predictedGrade]?.bg || 'bg-obsidian-850'
-                    } ${GRADE_COLORS[activeResult.predictedGrade]?.border || 'border-cyan-500/40'} ${
-                      GRADE_COLORS[activeResult.predictedGrade]?.text || 'text-cyan-300'
-                    } ${GRADE_COLORS[activeResult.predictedGrade]?.glow || ''}`}>
-                      {activeResult.predictedGrade}
+                      isActiveCourseUnentered
+                        ? `${GRADE_COLORS['PENDING'].bg} ${GRADE_COLORS['PENDING'].border} ${GRADE_COLORS['PENDING'].text}`
+                        : `${GRADE_COLORS[activeResult.predictedGrade]?.bg || 'bg-obsidian-850'} ${GRADE_COLORS[activeResult.predictedGrade]?.border || 'border-cyan-500/40'} ${GRADE_COLORS[activeResult.predictedGrade]?.text || 'text-cyan-300'} ${GRADE_COLORS[activeResult.predictedGrade]?.glow || ''}`
+                    }`}>
+                      {isActiveCourseUnentered ? '—' : activeResult.predictedGrade}
                     </div>
                   </div>
 
@@ -1972,29 +1979,60 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                   </div>
 
                   {/* Diagnostic Insight Banner */}
-                  <div className="p-3 rounded-xl bg-obsidian-850/80 border border-white/10 text-xs">
+                  <div className="p-3 rounded-xl bg-obsidian-850/80 border border-white/10 text-xs space-y-1.5">
                     {(() => {
-                      const nextReq = activeResult.targetRequirements.find(t => !t.alreadyAchieved && t.possible && t.grade !== 'D');
-                      if (activeResult.isBacklog) {
+                      if (isActiveCourseUnentered) {
                         return (
-                          <span className="text-rose-400 flex items-center gap-1.5 font-medium">
-                            <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
-                            <span>Total score is below 40.0. Needs higher internal or external score to clear course.</span>
+                          <span className="text-slate-400 flex items-center gap-1.5">
+                            <Target className="w-3.5 h-3.5 text-cyan-400 flex-shrink-0" />
+                            <span>Enter internal or external marks to unlock pass floor and grade targets.</span>
                           </span>
                         );
                       }
-                      if (nextReq) {
+                      const insight = getCourseExamInsight(activeCourse, activeResult, totalGradedCredits);
+                      if (insight.passAlert) {
+                        return (
+                          <span className="text-rose-400 flex items-center gap-1.5 font-medium">
+                            <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
+                            <span>
+                              {insight.passAlert.possible
+                                ? `Need at least ${insight.passAlert.neededRaw}/${activeCourse.externalRawMax} in external to clear course.`
+                                : `Red zone: Even ${activeCourse.externalRawMax}/${activeCourse.externalRawMax} stays below 40.`}
+                            </span>
+                          </span>
+                        );
+                      }
+                      if (insight.nudge) {
                         return (
                           <span className="text-cyan-300 flex items-center gap-1.5">
                             <Sparkles className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
-                            <span>Score <strong>{nextReq.requiredExternalRaw} / {activeCourse.externalRawMax}</strong> in external exam to elevate to <strong>Grade {nextReq.grade}</strong>!</span>
+                            <span>
+                              +{insight.nudge.deltaRaw} external → <strong>Grade {insight.nudge.nextGrade}</strong>
+                              {insight.nudge.sgpaBoost > 0 ? ` (+${insight.nudge.sgpaBoost.toFixed(2)} SGPA)` : ''}
+                            </span>
+                          </span>
+                        );
+                      }
+                      if (insight.ceiling) {
+                        return (
+                          <span className="text-amber-300 flex items-center gap-1.5 font-medium">
+                            <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
+                            <span>Max {insight.ceiling.maxGrade}: Even {activeCourse.externalRawMax}/{activeCourse.externalRawMax} stays {insight.ceiling.maxGrade}.</span>
+                          </span>
+                        );
+                      }
+                      if (activeResult.predictedGrade === 'A+') {
+                        return (
+                          <span className="text-emerald-400 flex items-center gap-1.5 font-medium">
+                            <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
+                            <span>Top A+ tier reached ({activeResult.gradeCutoffs['A+']}+).</span>
                           </span>
                         );
                       }
                       return (
-                        <span className="text-emerald-400 flex items-center gap-1.5 font-medium">
-                          <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
-                          <span>Exceptional performance! High-percentile safe zone for Grade A+.</span>
+                        <span className="text-slate-300 flex items-center gap-1.5">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-cyan-400 flex-shrink-0" />
+                          <span>Predicted Grade: <strong>{activeResult.predictedGrade}</strong></span>
                         </span>
                       );
                     })()}
@@ -2096,7 +2134,8 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
             </div>
 
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
     </div>
