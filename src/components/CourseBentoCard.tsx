@@ -1,20 +1,21 @@
 import React, { useState } from 'react';
-import { 
-  ChevronRight, 
-  CheckCircle, 
+import {
+  ChevronRight,
+  ChevronDown,
+  ChevronUp,
+  CheckCircle,
   SlidersHorizontal,
-  Flame,
   Edit3,
   EyeOff,
   Check,
   ClipboardPaste,
   Settings2,
-  ArrowLeftRight
+  ArrowLeftRight,
+  Zap,
 } from 'lucide-react';
 import { Course, CourseResult, GradeLevel, CourseType } from '../types';
 import { GRADE_COLORS, GRADE_POINTS } from '../utils/gradeCalculations';
 import { CourseRegexPasteBox } from './CourseRegexPasteBox';
-import { MicroTooltip } from './MicroTooltip';
 
 interface CourseBentoCardProps {
   course: Course;
@@ -41,203 +42,180 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
   onUpdateDirectInternal,
   onUpdateComponentMarks,
   onToggleCourseExcluded,
+  onQuickPreset,
   onInspect,
   onOpenEditCourse,
   onOpenSwapSubject,
-  onConvertCourseMode,
 }) => {
   const [isAccordionOpen, setIsAccordionOpen] = useState(false);
   const [showRegexBox, setShowRegexBox] = useState(false);
-  const { predictedGrade, gradePoint, weightedInternalScore, maxInternalWeightage, totalWeightedScore, targetRequirements } = result;
+
+  const {
+    predictedGrade,
+    gradePoint,
+    weightedInternalScore,
+    maxInternalWeightage,
+    totalWeightedScore,
+    targetRequirements,
+  } = result;
 
   const isExcluded = !!course.isExcluded;
   const isUnentered = totalWeightedScore === 0;
-  const theme = isExcluded 
-    ? { text: 'text-slate-500', bg: 'bg-obsidian-900', border: 'border-white/10 border-dashed', glow: 'shadow-none', ring: 'rgba(255,255,255,0.1)' }
-    : isUnentered 
-    ? GRADE_COLORS['PENDING'] 
-    : (GRADE_COLORS[predictedGrade] || GRADE_COLORS['C']);
+  const theme = isExcluded
+    ? {
+        text: 'text-slate-500',
+        bg: 'bg-obsidian-900',
+        border: 'border-white/10 border-dashed',
+        glow: 'shadow-none',
+        ring: 'rgba(255,255,255,0.1)',
+      }
+    : isUnentered
+    ? GRADE_COLORS['PENDING']
+    : GRADE_COLORS[predictedGrade] || GRADE_COLORS['C'];
 
-  // Calculate internal percentage for radial SVG ring
   const internalRatio = maxInternalWeightage > 0 ? weightedInternalScore / maxInternalWeightage : 0;
   const internalPercent = Math.min(100, Math.round(internalRatio * 100));
 
-  // Radial SVG constants
-  const radius = 20;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference - (internalRatio * circumference);
-
-  // Group B Direct Grade options (excluding D per policy)
   const gradePills: GradeLevel[] = ['A+', 'A', 'B+', 'B', 'C+', 'C', 'F'];
 
-  // Check for attendance component
   const attendanceComp = course.components.find(
-    c => c.category === 'Attendance' || c.name.toLowerCase().includes('attendance')
+    (c) => c.category === 'Attendance' || c.name.toLowerCase().includes('attendance')
   );
   const hasFullAttendance = attendanceComp ? attendanceComp.rawObtained >= attendanceComp.rawMax : false;
 
-  // Assumed External Practical component (e.g. Hybrid "Practical Evaluations" or "Practical End Term" 40 raw -> 20 wt)
   const pracEvalComp =
     course.type === 'Hybrid' || course.type === 'Practical'
       ? course.components.find(
-          c =>
+          (c) =>
             c.category === 'PracticalEvaluation' ||
             c.name.toLowerCase().includes('practical eval') ||
             c.name.toLowerCase().includes('practical end')
         )
       : undefined;
 
-  // Next grade unlocker logic for the slider (excluding Grade D)
-  const nextTarget = targetRequirements.find(t => !t.alreadyAchieved && t.possible && t.grade !== 'D');
+  // Pick up to 3 top achievable snap targets (A+, A, B+, etc.) for quick 1-click snapping on card
+  const quickSnapTiers = targetRequirements
+    .filter((t) => (t.possible || t.alreadyAchieved) && t.grade !== 'D')
+    .slice(-3);
+
+  const schemeTag =
+    course.type === 'Hybrid'
+      ? `HYB ${Math.round(maxInternalWeightage)}/${Math.round(course.externalWeightage)}`
+      : course.type === 'ContinuousEvaluation'
+      ? '100% INT'
+      : course.type === 'Practical'
+      ? `PRAC ${Math.round(maxInternalWeightage)}/${Math.round(course.externalWeightage)}`
+      : course.type === 'DirectGrade'
+      ? 'DIRECT'
+      : `TH ${Math.round(maxInternalWeightage)}/${Math.round(course.externalWeightage)}`;
+
+  const schemePillStyle =
+    course.type === 'Hybrid'
+      ? 'bg-purple-950/60 text-purple-300 border-purple-500/30'
+      : course.type === 'ContinuousEvaluation'
+      ? 'bg-emerald-950/60 text-emerald-300 border-emerald-500/30'
+      : course.type === 'Practical'
+      ? 'bg-amber-950/60 text-amber-300 border-amber-500/30'
+      : course.type === 'DirectGrade'
+      ? 'bg-indigo-950/60 text-indigo-300 border-indigo-500/30'
+      : 'bg-cyan-950/60 text-cyan-300 border-cyan-500/30';
+
+  const rawInternalComps = course.components.filter(
+    (comp) => !pracEvalComp || comp.id !== pracEvalComp.id
+  );
 
   return (
     <div
       id={`course-${course.id}`}
-      className={`glass-card rounded-2xl p-3 sm:p-4.5 flex flex-col justify-between relative overflow-hidden transition-all duration-300 border ${
-        isExcluded 
-          ? 'opacity-65 border-white/10 hover:opacity-100' 
-          : result.isBacklog ? 'border-rose-500/50 shadow-[0_0_25px_rgba(239,68,68,0.25)]' : theme.border
+      className={`glass-card rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between h-full relative overflow-hidden transition-all duration-300 border ${
+        isExcluded
+          ? 'opacity-65 border-white/10 hover:opacity-100'
+          : result.isBacklog
+          ? 'border-rose-500/50 shadow-[0_0_25px_rgba(239,68,68,0.22)]'
+          : theme.border
       }`}
     >
-      {/* Excluded Subject Notice Banner */}
+      {/* Excluded Banner */}
       {isExcluded && (
-        <div className="mb-2.5 px-3 py-1.5 rounded-xl bg-rose-950/40 border border-rose-500/30 text-rose-300 text-xs flex items-center justify-between">
-          <span className="flex items-center gap-1.5 font-medium">
+        <div className="mb-2.5 px-2.5 py-1.5 rounded-xl bg-rose-950/40 border border-rose-500/30 text-rose-300 text-[11px] flex items-center justify-between gap-2">
+          <span className="flex items-center gap-1.5 font-medium truncate">
             <EyeOff className="w-3.5 h-3.5 text-rose-400 flex-shrink-0" />
-            <span>Disallowed • Excluded from your SGPA</span>
+            <span className="truncate">Excluded from SGPA</span>
           </span>
           <button
+            type="button"
             onClick={() => onToggleCourseExcluded(course.id)}
-            className="text-[11px] font-bold text-cyan-400 underline hover:text-cyan-300 ml-2"
+            className="text-[11px] font-bold text-cyan-400 underline hover:text-cyan-300 flex-shrink-0"
           >
-            Allow Back
+            Include
           </button>
         </div>
       )}
 
       {/* ============================================================== */}
-      {/* 1. CLEAN STREAMLINED HEADER FOR MOBILE & DESKTOP                */}
+      {/* TOP SECTION: Header, Title, Single-Row Action Bar, Internals   */}
       {/* ============================================================== */}
-      <div>
-        {/* Top Metadata Row: Code, Credits, Evaluation Mode & Hero Grade Pill */}
+      <div className="flex-1 flex flex-col">
+        {/* 1. Single-Line Metadata & Grade Status */}
         <div className="flex items-center justify-between gap-2">
-          {/* Left: Code, Credits, Mode Badges */}
-          <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-            <span className="font-mono text-xs font-bold text-slate-200 px-2 py-0.5 rounded bg-white/[0.06] border border-white/10">
+          <div className="flex items-center gap-1 min-w-0">
+            <span className="font-mono text-[11px] font-bold text-slate-100 px-2 py-0.5 rounded-md bg-white/[0.07] border border-white/10 whitespace-nowrap">
               {course.code}
             </span>
-            <span className="text-[11px] font-mono text-cyan-300 font-semibold px-1.5 py-0.5 rounded bg-cyan-950/40 border border-cyan-800/40">
+            <span className="text-[10px] font-mono text-cyan-300 font-semibold px-1.5 py-0.5 rounded-md bg-cyan-950/40 border border-cyan-800/40 whitespace-nowrap">
               {course.credits.toFixed(1)} Cr
             </span>
-            <span className={`text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded border ${
-              course.type === 'Hybrid'
-                ? 'bg-purple-950/60 text-purple-300 border-purple-500/30'
-                : course.type === 'ContinuousEvaluation'
-                ? 'bg-emerald-950/60 text-emerald-300 border-emerald-500/30'
-                : course.type === 'Practical'
-                ? 'bg-amber-950/60 text-amber-300 border-amber-500/30'
-                : course.type === 'DirectGrade'
-                ? 'bg-indigo-950/60 text-indigo-300 border-indigo-500/30'
-                : 'bg-cyan-950/60 text-cyan-300 border-cyan-500/30'
-            }`}>
-              {course.type === 'Hybrid' ? `HYBRID ${Math.round(maxInternalWeightage)}/${Math.round(course.externalWeightage)}` :
-               course.type === 'ContinuousEvaluation' ? '100% INTERNAL' :
-               course.type === 'Practical' ? `PRACTICAL ${Math.round(maxInternalWeightage)}/${Math.round(course.externalWeightage)}` :
-               course.type === 'DirectGrade' ? 'DIRECT GRADE' : `THEORY ${Math.round(maxInternalWeightage)}/${Math.round(course.externalWeightage)}`}
+            <span className={`text-[9px] font-mono uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-md border whitespace-nowrap ${schemePillStyle}`}>
+              {schemeTag}
             </span>
           </div>
 
-          {/* Right: Hero Predicted Grade Badge */}
           <div className="flex-shrink-0">
             {isExcluded ? (
-              <span className="px-2.5 py-1 rounded-full text-xs font-mono font-bold border border-rose-500/30 bg-rose-950/40 text-rose-300 block text-right">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border border-rose-500/30 bg-rose-950/40 text-rose-300 whitespace-nowrap">
                 Excluded
               </span>
             ) : isUnentered ? (
-              <span className="px-2.5 py-1 rounded-full text-xs font-mono font-medium border border-white/10 bg-obsidian-850 text-slate-400 block text-right">
-                Awaiting Marks
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-medium border border-white/10 bg-obsidian-850 text-slate-400 whitespace-nowrap">
+                Pending
               </span>
             ) : (
-              <div className="text-right">
-                <span className={`px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-extrabold font-mono inline-block border ${theme.bg} ${theme.border} ${theme.text} ${theme.glow}`}>
-                  Grade {predictedGrade} <span className="text-[10px] font-normal opacity-85">({gradePoint} GP)</span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] font-mono text-slate-400 hidden sm:inline">
+                  {totalWeightedScore.toFixed(0)}
                 </span>
-                <span className="text-[10px] font-mono text-slate-400 block mt-0.5">
-                  Total: {totalWeightedScore.toFixed(1)}/100
+                <span className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold font-mono border whitespace-nowrap ${theme.bg} ${theme.border} ${theme.text}`}>
+                  {predictedGrade} ({gradePoint})
                 </span>
               </div>
             )}
           </div>
         </div>
 
-        {/* Full-width Subject Name */}
-        <h3 className="font-bold text-slate-100 text-sm sm:text-base leading-snug break-words mt-2 mb-2.5" title={course.name}>
+        {/* 2. Aligned Subject Title */}
+        <h3
+          className="font-bold text-slate-100 text-sm sm:text-[15px] leading-snug line-clamp-2 min-h-[2.5rem] flex items-center mt-2"
+          title={course.name}
+        >
           {course.name}
         </h3>
 
-        {/* Quick Action Pill Bar */}
-        <div className="flex items-center gap-1.5 flex-wrap text-xs pb-1">
-          {/* Allow / Disallow Contribution Toggle */}
-          <div className="inline-flex items-center gap-0.5">
-            <button
-              type="button"
-              onClick={() => onToggleCourseExcluded(course.id)}
-              title={isExcluded ? "Include this subject back into SGPA calculations" : "Disallow / exclude this subject from SGPA calculations"}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-mono font-bold transition-all border ${
-                isExcluded
-                  ? 'bg-rose-950/60 text-rose-300 border-rose-500/40 hover:bg-rose-900/60'
-                  : 'bg-emerald-950/40 text-emerald-300 border-emerald-500/30 hover:bg-emerald-900/60'
-              }`}
-            >
-              {isExcluded ? (
-                <>
-                  <EyeOff className="w-3 h-3 text-rose-400" />
-                  <span>Excluded</span>
-                </>
-              ) : (
-                <>
-                  <Check className="w-3 h-3 text-emerald-400" />
-                  <span>In SGPA</span>
-                </>
-              )}
-            </button>
-            {isDetailedView && (
-              <MicroTooltip content="In SGPA / Exclude: Exclude this course from your SGPA calculation without deleting marks." />
-            )}
-          </div>
+        {/* 3. Single-Row Unified Action Toolbar */}
+        <div className="mt-2 p-1 rounded-xl bg-obsidian-950/65 border border-white/[0.08] flex items-center justify-between gap-1 text-[10px] font-mono">
+          <button
+            type="button"
+            onClick={() => onToggleCourseExcluded(course.id)}
+            title={isExcluded ? 'Include in SGPA' : 'Exclude from SGPA'}
+            className={`px-2 py-1 rounded-lg font-bold flex items-center gap-1 transition-all whitespace-nowrap flex-shrink-0 ${
+              isExcluded
+                ? 'bg-rose-950/60 text-rose-300 border border-rose-500/35'
+                : 'bg-emerald-950/40 text-emerald-300 border border-emerald-500/25 hover:bg-emerald-900/50'
+            }`}
+          >
+            {isExcluded ? <EyeOff className="w-3 h-3 text-rose-400" /> : <Check className="w-3 h-3 text-emerald-400" />}
+            <span>{isExcluded ? 'Excl' : 'SGPA'}</span>
+          </button>
 
-          {/* Configure Subject Modal Trigger */}
-          {onOpenEditCourse && (
-            <div className="inline-flex items-center gap-0.5">
-              <button
-                type="button"
-                onClick={() => onOpenEditCourse(course)}
-                title="Configure subject name, code, credits, or change evaluation mode"
-                className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-mono text-slate-300 hover:text-cyan-300 bg-white/5 hover:bg-white/10 border border-white/10 transition-colors"
-              >
-                <Settings2 className="w-3 h-3 text-slate-400" />
-                <span>Config</span>
-              </button>
-              {isDetailedView && (
-                <MicroTooltip content="Subject Config: Modify course code, credits, or convert evaluation pattern (Theory, Practical, Hybrid 70/30, 100% Internal, or Direct Grade)." />
-              )}
-            </div>
-          )}
-
-          {/* Cross-Class Subject Swap Trigger */}
-          {onOpenSwapSubject && (
-            <button
-              type="button"
-              onClick={() => onOpenSwapSubject(course)}
-              title="Swap this slot with another CSE subject across Semesters 1–8 or batches"
-              className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-mono font-semibold text-cyan-300 hover:text-white bg-cyan-950/40 hover:bg-cyan-900/50 border border-cyan-500/30 transition-colors"
-            >
-              <ArrowLeftRight className="w-3 h-3 text-cyan-400" />
-              <span>Swap</span>
-            </button>
-          )}
-
-          {/* Attendance 1-click toggle if present */}
           {attendanceComp && course.type !== 'DirectGrade' && (
             <button
               type="button"
@@ -246,43 +224,60 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
                 const isFull = attendanceComp.rawObtained >= attendanceComp.rawMax;
                 onUpdateComponentMarks(course.id, attendanceComp.id, isFull ? 0 : attendanceComp.rawMax);
               }}
-              className={`text-[10px] sm:text-[11px] font-mono px-2.5 py-1 rounded-full border transition-all flex items-center gap-1 ${
+              title="Toggle full attendance marks"
+              className={`px-2 py-1 rounded-lg border transition-all flex items-center gap-1 font-semibold whitespace-nowrap flex-shrink-0 ${
                 hasFullAttendance
-                  ? 'bg-emerald-950/80 text-emerald-300 border-emerald-500/50 shadow-[0_0_8px_rgba(16,185,129,0.3)]'
-                  : 'bg-obsidian-800 text-slate-400 border-white/10 hover:border-white/20'
+                  ? 'bg-emerald-950/70 text-emerald-300 border-emerald-500/45'
+                  : 'bg-obsidian-900 text-slate-400 border-white/10 hover:text-slate-200'
               }`}
-              title="One-click attendance toggle: CU awards full marks for >= 75% attendance"
             >
               <Check className="w-3 h-3" />
-              <span>{hasFullAttendance ? `+${attendanceComp.rawMax} Att` : 'No Att'}</span>
+              <span>{hasFullAttendance ? `+${attendanceComp.rawMax}` : 'Att'}</span>
             </button>
           )}
 
-          {/* Regex Paste Trigger */}
           {course.type !== 'DirectGrade' && (
-            <div className="inline-flex items-center gap-0.5">
-              <button
-                type="button"
-                onClick={() => setShowRegexBox(!showRegexBox)}
-                className={`text-[10px] sm:text-[11px] font-mono px-2.5 py-1 rounded-full border transition-all flex items-center gap-1 ${
-                  showRegexBox
-                    ? 'bg-cyan-950 text-cyan-300 border-cyan-500/50 shadow-[0_0_8px_rgba(6,182,212,0.2)]'
-                    : 'bg-white/[0.04] text-cyan-400 border-white/10 hover:border-cyan-500/30'
-                }`}
-                title="Regex auto-fill marks from CUIMS copied text for this subject"
-              >
-                <ClipboardPaste className="w-3 h-3" />
-                <span>Paste CUIMS</span>
-              </button>
-              {isDetailedView && (
-                <MicroTooltip content="Paste CUIMS: Copy your subject marks table from CUIMS to auto-fill components." />
-              )}
-            </div>
+            <button
+              type="button"
+              onClick={() => setShowRegexBox(!showRegexBox)}
+              title="Paste CUIMS marks"
+              className={`px-2 py-1 rounded-lg border transition-all flex items-center gap-1 font-semibold whitespace-nowrap flex-shrink-0 ${
+                showRegexBox
+                  ? 'bg-cyan-950 text-cyan-200 border-cyan-500/50'
+                  : 'bg-obsidian-900 text-cyan-400 border-white/10 hover:border-cyan-500/40'
+              }`}
+            >
+              <ClipboardPaste className="w-3 h-3" />
+              <span>Paste</span>
+            </button>
           )}
 
+          {onOpenSwapSubject && (
+            <button
+              type="button"
+              onClick={() => onOpenSwapSubject(course)}
+              title="Swap subject across classes/semesters"
+              className="px-2 py-1 rounded-lg font-semibold text-cyan-300 hover:text-white bg-cyan-950/35 hover:bg-cyan-900/50 border border-cyan-500/25 flex items-center gap-1 transition-colors whitespace-nowrap flex-shrink-0"
+            >
+              <ArrowLeftRight className="w-3 h-3 text-cyan-400" />
+              <span>Swap</span>
+            </button>
+          )}
+
+          {onOpenEditCourse && (
+            <button
+              type="button"
+              onClick={() => onOpenEditCourse(course)}
+              title="Configure code, credits, or scheme"
+              aria-label={`Configure ${course.code}`}
+              className="p-1.5 rounded-lg text-slate-300 hover:text-cyan-300 bg-obsidian-900 hover:bg-white/10 border border-white/10 transition-colors flex-shrink-0"
+            >
+              <Settings2 className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
 
-        {/* Embedded Course Regex Paste Box */}
+        {/* Inline Paste CUIMS Box */}
         {showRegexBox && (
           <div className="mt-2.5">
             <CourseRegexPasteBox
@@ -300,46 +295,44 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
           </div>
         )}
 
-        {/* ============================================================== */}
-        {/* 2. STEP 1: INTERNAL MARKS SECTION                              */}
-        {/* ============================================================== */}
+        {/* 4. Collapsible Internal Marks Box */}
         {course.type !== 'DirectGrade' && (
-          <div className="mt-3 p-3 rounded-xl bg-obsidian-850/80 border border-white/10 space-y-2.5">
-            {/* Direct Total Internal Input Row */}
-            <div className="flex items-center justify-between gap-2.5">
-              <div className="flex items-center gap-2.5 min-w-0">
-                {isDetailedView && (
-                  <div className="relative flex items-center justify-center w-8 h-8 flex-shrink-0">
-                    <svg className="w-8 h-8 -rotate-90" viewBox="0 0 48 48">
-                      <circle cx="24" cy="24" r={radius} stroke="rgba(255,255,255,0.08)" strokeWidth="3.5" fill="transparent" />
-                      <circle cx="24" cy="24" r={radius} stroke={theme.ring} strokeWidth="3.5" fill="transparent" strokeDasharray={circumference} strokeDashoffset={strokeDashoffset} strokeLinecap="round" />
-                    </svg>
-                    <div className="absolute inset-0 flex items-center justify-center font-mono text-[9px] font-bold text-slate-200">
-                      {internalPercent}%
-                    </div>
-                  </div>
-                )}
-                <div className="min-w-0">
-                  <span className="text-xs font-semibold text-slate-200 flex items-center gap-1.5 whitespace-nowrap">
-                    <Edit3 className="w-3.5 h-3.5 text-cyan-400 flex-shrink-0" />
-                    <span>{course.directInternalOverride !== undefined ? 'Direct Internal' : 'Weighted Internal'}</span>
+          <div className="mt-2.5 p-2.5 rounded-xl bg-obsidian-850/80 border border-white/10 space-y-2">
+            {/* Weighted Internal Row + Progress Bar */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5">
+                  <Edit3 className="w-3 h-3 text-cyan-400 flex-shrink-0" />
+                  <span className="text-xs font-semibold text-slate-200 truncate">
+                    {course.directInternalOverride !== undefined ? 'Direct Internal' : 'Weighted Internal'}
                   </span>
-                  {isDetailedView && (
-                    <span className="text-[10px] text-slate-400 font-mono whitespace-nowrap block">
-                      Max: <strong className="text-cyan-300">{maxInternalWeightage.toFixed(1)}</strong> wt
+                  {weightedInternalScore > 0 && (
+                    <span className="text-[10px] font-mono text-cyan-400 font-bold">
+                      {internalPercent}%
                     </span>
                   )}
                 </div>
+                <div className="mt-1.5 w-full max-w-[140px] h-1 rounded-full bg-obsidian-950 overflow-hidden border border-white/5">
+                  <div
+                    className="h-full bg-gradient-to-r from-cyan-500 to-emerald-400 transition-all duration-300"
+                    style={{ width: `${internalPercent}%` }}
+                  />
+                </div>
               </div>
 
-              {/* Directly editable internal score input with touch-friendly min-h */}
               <div className="flex items-center gap-1.5 flex-shrink-0">
                 <input
                   type="number"
                   min="0"
                   max={maxInternalWeightage}
                   step="0.5"
-                  value={weightedInternalScore === 0 && course.directInternalOverride === undefined && course.components.every(c => c.rawObtained === 0) ? '' : weightedInternalScore}
+                  value={
+                    weightedInternalScore === 0 &&
+                    course.directInternalOverride === undefined &&
+                    course.components.every((c) => c.rawObtained === 0)
+                      ? ''
+                      : weightedInternalScore
+                  }
                   onChange={(e) => {
                     const raw = e.target.value;
                     if (raw === '') {
@@ -350,25 +343,24 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
                     }
                   }}
                   placeholder="0.0"
-                  title="Directly enter your total weighted internal marks"
-                  className="w-20 sm:w-22 px-2 py-1.5 rounded-lg text-center num-input text-base font-bold text-cyan-300 bg-obsidian-950/90 border border-cyan-500/30 focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 outline-none tracking-wide min-h-[40px]"
+                  aria-label={`Weighted internal score for ${course.code}`}
+                  className="w-16 px-1.5 py-1 rounded-lg text-center num-input text-sm font-bold text-cyan-300 bg-obsidian-950/90 border border-cyan-500/30 focus:border-cyan-400 outline-none min-h-[34px]"
                 />
-                <span className="text-xs font-mono text-slate-400 whitespace-nowrap">/ {maxInternalWeightage.toFixed(1)}</span>
+                <span className="text-[11px] font-mono text-slate-400 whitespace-nowrap">
+                  / {maxInternalWeightage.toFixed(0)}
+                </span>
               </div>
             </div>
 
-            {/* External Practical (Assumed) direct box for Hybrid / Practical courses with Practical Evaluation */}
+            {/* Compact Assumed External Practical Row (Hybrid / Practical with End-Term Prac) */}
             {pracEvalComp && (
               <div className="pt-2 border-t border-white/5 flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <span className="text-xs font-semibold text-purple-300 flex items-center gap-1.5 truncate">
-                    <span>External Practical</span>
-                    <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-purple-950/70 text-purple-300 border border-purple-500/30 flex-shrink-0">
-                      {pracEvalComp.weightage} wt
-                    </span>
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-[11px] font-semibold text-purple-300 truncate">
+                    Ext Practical
                   </span>
-                  <span className="text-[10px] text-slate-400 font-mono block truncate">
-                    Assumed ({pracEvalComp.name})
+                  <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-purple-950/70 text-purple-300 border border-purple-500/30 flex-shrink-0">
+                    {pracEvalComp.weightage}wt
                   </span>
                 </div>
 
@@ -382,129 +374,143 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
                     onChange={(e) => {
                       onUpdateDirectInternal(course.id, undefined);
                       const raw = e.target.value;
-                      onUpdateComponentMarks(course.id, pracEvalComp.id, raw === '' ? 0 : (parseFloat(raw) || 0));
+                      onUpdateComponentMarks(course.id, pracEvalComp.id, raw === '' ? 0 : parseFloat(raw) || 0);
                     }}
                     placeholder="0"
-                    title="Enter your assumed External Practical Evaluation marks directly (never miss after Regex Paste)"
-                    className="w-18 px-2 py-1.5 rounded-lg text-center num-input text-base sm:text-sm font-bold text-purple-300 bg-obsidian-950/90 border border-purple-500/35 focus:border-purple-400 outline-none min-h-[38px]"
+                    aria-label={`External practical marks for ${course.code}`}
+                    className="w-14 px-1.5 py-1 rounded-lg text-center num-input text-xs font-bold text-purple-300 bg-obsidian-950/90 border border-purple-500/35 focus:border-purple-400 outline-none min-h-[32px]"
                   />
-                  <span className="text-xs font-mono text-slate-400 whitespace-nowrap">/ {pracEvalComp.rawMax}</span>
+                  <span className="text-[11px] font-mono text-slate-400 whitespace-nowrap">
+                    / {pracEvalComp.rawMax}
+                  </span>
                 </div>
               </div>
             )}
 
-            {/* Toggleable Accordion for detailed component inputs (Experiments, MSTs) */}
-            <div className="pt-1 border-t border-white/5">
+            {/* Collapsible Raw Marks Bar + Quick Fill */}
+            <div className="pt-1.5 border-t border-white/5 flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => setIsAccordionOpen(!isAccordionOpen)}
-                className="w-full flex items-center justify-between text-[11px] text-cyan-400 hover:text-cyan-300 font-medium py-1 transition-colors"
+                className="flex items-center gap-1 text-[11px] text-cyan-400 hover:text-cyan-300 font-semibold transition-colors"
               >
-                <span>
-                  {isAccordionOpen
-                    ? '▴ Hide Raw Marks'
-                    : `▾ Enter Raw Marks (${course.components.length})`}
-                </span>
-                {isDetailedView && (
-                  <span className="text-[10px] font-mono text-slate-500">
-                    {isAccordionOpen ? 'Close' : 'Expand'}
-                  </span>
-                )}
+                {isAccordionOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                <span>Raw Marks ({rawInternalComps.length})</span>
               </button>
 
-              {isAccordionOpen && (
-                <div className="mt-2 pt-2 border-t border-white/5 space-y-1.5 max-h-48 overflow-y-auto pr-1 overscroll-contain">
-                  <div className="text-[10px] text-slate-400 mb-1">
-                    Scores entered scale automatically according to CU weightages:
-                  </div>
-                  {course.components.map((comp) => {
-                    const isAtt = comp.category === 'Attendance' || comp.name.toLowerCase().includes('attendance');
-                    return (
-                      <div
-                        key={comp.id}
-                        className="p-1.5 rounded-lg bg-obsidian-900 border border-white/5 flex items-center justify-between text-xs"
-                      >
-                        <div className="min-w-0 pr-2">
-                          <span className="text-slate-300 text-[11px] truncate block font-medium">
-                            {comp.name}
-                          </span>
-                          <span className="text-[10px] font-mono text-slate-500">
-                            Raw Max: {comp.rawMax} • Weight: {comp.weightage}
-                          </span>
-                        </div>
-
-                        {isAtt ? (
-                          <div className="flex items-center gap-1.5 flex-shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                onUpdateDirectInternal(course.id, undefined);
-                                const isFull = comp.rawObtained >= comp.rawMax;
-                                onUpdateComponentMarks(course.id, comp.id, isFull ? 0 : comp.rawMax);
-                              }}
-                              className={`px-2 py-1 rounded text-xs font-mono font-bold transition-all border flex items-center gap-1 min-h-[34px] ${
-                                comp.rawObtained >= comp.rawMax
-                                  ? 'bg-emerald-950/90 text-emerald-300 border-emerald-500/50 shadow-[0_0_8px_rgba(16,185,129,0.3)]'
-                                  : 'bg-obsidian-800 text-slate-400 border-white/10 hover:text-white'
-                              }`}
-                              title="Click to toggle: full marks if >= 75% attendance"
-                            >
-                              <Check className="w-3 h-3" />
-                              <span>{comp.rawObtained >= comp.rawMax ? `Full +${comp.rawMax}` : `0 (Click +${comp.rawMax})`}</span>
-                            </button>
-                            <span className="text-[10px] font-mono text-slate-400 whitespace-nowrap">/ {comp.rawMax}</span>
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-1.5 flex-shrink-0">
-                            <input
-                              type="number"
-                              min="0"
-                              max={comp.rawMax}
-                              step="0.5"
-                              value={comp.rawObtained === 0 ? '' : comp.rawObtained}
-                              onChange={(e) => {
-                                onUpdateDirectInternal(course.id, undefined);
-                                const raw = e.target.value;
-                                onUpdateComponentMarks(course.id, comp.id, raw === '' ? 0 : (parseFloat(raw) || 0));
-                              }}
-                              placeholder="0"
-                              className="w-18 px-2 py-1 rounded-md text-center num-input text-sm font-bold text-slate-100 bg-obsidian-950 border border-white/10 min-h-[34px]"
-                            />
-                            <span className="text-[10px] font-mono text-slate-400 whitespace-nowrap">/ {comp.rawMax}</span>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+              <div className="flex items-center gap-1 text-[9px] font-mono">
+                <button
+                  type="button"
+                  onClick={() => onQuickPreset(course.id, 'average')}
+                  className="px-1.5 py-0.5 rounded bg-obsidian-900 hover:bg-cyan-950/60 text-slate-400 hover:text-cyan-300 border border-white/10 transition-colors"
+                  title="Simulate 75% internals"
+                >
+                  75%
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onQuickPreset(course.id, 'full')}
+                  className="px-1.5 py-0.5 rounded bg-obsidian-900 hover:bg-emerald-950/60 text-slate-400 hover:text-emerald-300 border border-white/10 transition-colors"
+                  title="Simulate 100% internals"
+                >
+                  Max
+                </button>
+                {(weightedInternalScore > 0 || course.externalTargetScore > 0) && (
+                  <button
+                    type="button"
+                    onClick={() => onQuickPreset(course.id, 'reset')}
+                    className="px-1.5 py-0.5 rounded bg-obsidian-900 hover:bg-rose-950/60 text-slate-400 hover:text-rose-300 border border-white/10 transition-colors"
+                    title="Clear course marks"
+                  >
+                    Clr
+                  </button>
+                )}
+              </div>
             </div>
+
+            {isAccordionOpen && (
+              <div className="pt-2 border-t border-white/5 space-y-1.5 max-h-44 overflow-y-auto pr-1 overscroll-contain animate-fadeIn">
+                {rawInternalComps.map((comp) => {
+                  const isAtt = comp.category === 'Attendance' || comp.name.toLowerCase().includes('attendance');
+                  return (
+                    <div
+                      key={comp.id}
+                      className="px-2 py-1.5 rounded-lg bg-obsidian-900 border border-white/5 flex items-center justify-between gap-2 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <span className="text-slate-200 text-[11px] truncate block font-medium">
+                          {comp.name}
+                        </span>
+                        <span className="text-[9px] font-mono text-slate-500">
+                          {comp.weightage} wt
+                        </span>
+                      </div>
+
+                      {isAtt ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onUpdateDirectInternal(course.id, undefined);
+                            const isFull = comp.rawObtained >= comp.rawMax;
+                            onUpdateComponentMarks(course.id, comp.id, isFull ? 0 : comp.rawMax);
+                          }}
+                          className={`px-2 py-1 rounded text-[10px] font-mono font-bold border transition-all flex-shrink-0 ${
+                            comp.rawObtained >= comp.rawMax
+                              ? 'bg-emerald-950 text-emerald-300 border-emerald-500/50'
+                              : 'bg-obsidian-800 text-slate-400 border-white/10'
+                          }`}
+                        >
+                          {comp.rawObtained >= comp.rawMax ? `✓ ${comp.rawMax}/${comp.rawMax}` : `0/${comp.rawMax}`}
+                        </button>
+                      ) : (
+                        <div className="flex items-center gap-1 flex-shrink-0">
+                          <input
+                            type="number"
+                            min="0"
+                            max={comp.rawMax}
+                            step="0.5"
+                            value={comp.rawObtained === 0 ? '' : comp.rawObtained}
+                            onChange={(e) => {
+                              onUpdateDirectInternal(course.id, undefined);
+                              const raw = e.target.value;
+                              onUpdateComponentMarks(course.id, comp.id, raw === '' ? 0 : parseFloat(raw) || 0);
+                            }}
+                            placeholder="0"
+                            className="w-12 px-1 py-0.5 rounded text-center num-input text-xs font-bold text-slate-100"
+                          />
+                          <span className="text-[10px] font-mono text-slate-400">/{comp.rawMax}</span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 
         {/* Group B Direct Grade Selector */}
         {course.type === 'DirectGrade' && (
-          <div className="mt-3 p-3 rounded-xl bg-obsidian-850/80 border border-white/10 space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-200">
-                Choose Expected Grade:
-              </span>
-            </div>
+          <div className="mt-2.5 p-2.5 rounded-xl bg-obsidian-850/80 border border-white/10 space-y-2">
+            <span className="text-[11px] font-semibold text-slate-300 block">
+              Expected Letter Grade
+            </span>
             <div className="grid grid-cols-4 gap-1.5">
-              {gradePills.map(g => {
+              {gradePills.map((g) => {
                 const isSelected = (course.directGrade || 'A') === g;
                 const gTheme = GRADE_COLORS[g];
                 return (
                   <button
                     key={g}
+                    type="button"
                     onClick={() => onUpdateDirectGrade(course.id, g)}
-                    className={`py-2 rounded-lg text-xs font-mono font-bold border transition-all min-h-[38px] ${
+                    className={`py-1.5 rounded-lg text-xs font-mono font-bold border transition-all min-h-[34px] ${
                       isSelected
-                        ? `${gTheme.bg} ${gTheme.border} ${gTheme.text} ${gTheme.glow} ring-1 ring-cyan-400/40`
-                        : 'bg-obsidian-800/60 text-slate-400 border-white/5 hover:border-white/20 hover:text-slate-200'
+                        ? `${gTheme.bg} ${gTheme.border} ${gTheme.text} ring-1 ring-cyan-400/40`
+                        : 'bg-obsidian-900 text-slate-400 border-white/10 hover:text-slate-200'
                     }`}
                   >
-                    {g} <span className="text-[10px] font-normal opacity-70">[{GRADE_POINTS[g]}]</span>
+                    {g}
                   </button>
                 );
               })}
@@ -514,36 +520,30 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
       </div>
 
       {/* ============================================================== */}
-      {/* 3. STEP 2: EXTERNAL EXAM TARGET & SLIDER                        */}
+      {/* BOTTOM SECTION (Flush-Aligned Across Grid): External + Snaps   */}
       {/* ============================================================== */}
-      <div className="mt-3 pt-3 border-t border-white/[0.08] space-y-2.5">
+      <div className="mt-3 pt-2.5 border-t border-white/[0.08] space-y-2">
         {course.type !== 'DirectGrade' && (
           course.type === 'ContinuousEvaluation' || course.externalRawMax === 0 ? (
-            <div className="p-3 rounded-xl bg-emerald-950/25 border border-emerald-500/25 text-xs space-y-1">
-              <div className="flex items-center gap-1.5 text-emerald-300 font-semibold">
+            <div className="p-2.5 rounded-xl bg-emerald-950/25 border border-emerald-500/25 text-xs flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 text-emerald-300 font-semibold">
                 <CheckCircle className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
-                <span>100% Continuous Internal Evaluation</span>
-              </div>
-              <p className="text-[11px] text-slate-400 leading-relaxed">
-                No end-term written external exam. Course grade is calculated 100% from internal milestone reviews, practical projects, viva, and continuous assessments.
-              </p>
+                <span>100% Continuous Internal</span>
+              </span>
+              <span className="text-[10px] font-mono text-slate-400">No External</span>
             </div>
           ) : (
-            <div className="space-y-2">
-              {/* Title & Editable Target Number Box */}
+            <div className="space-y-1.5">
+              {/* External Score Header + Input */}
               <div className="flex items-center justify-between text-xs gap-2">
                 <span className="text-slate-200 font-semibold flex items-center gap-1.5 min-w-0">
                   <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-400 flex-shrink-0" />
                   <span className="truncate">
-                    {isDetailedView
-                      ? `External Target (${course.externalName})`
-                      : course.type === 'Practical'
-                      ? 'External Practical / Viva'
-                      : 'External Theory'}
+                    {course.type === 'Practical' ? 'External Practical / Viva' : 'External Theory'}
                   </span>
                 </span>
-                
-                <div className="flex items-center gap-1.5 font-mono flex-shrink-0">
+
+                <div className="flex items-center gap-1 font-mono flex-shrink-0">
                   <input
                     type="number"
                     min="0"
@@ -552,89 +552,74 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
                     value={course.externalTargetScore === 0 ? '' : course.externalTargetScore}
                     onChange={(e) => {
                       const raw = e.target.value;
-                      onUpdateExternal(course.id, raw === '' ? 0 : (parseFloat(raw) || 0));
+                      onUpdateExternal(course.id, raw === '' ? 0 : parseFloat(raw) || 0);
                     }}
                     placeholder="0"
-                    className="w-18 px-2 py-1.5 rounded-lg text-center num-input text-base sm:text-sm font-bold text-indigo-300 bg-obsidian-950/90 border border-indigo-500/30 focus:border-indigo-400 outline-none min-h-[38px]"
+                    aria-label={`External target score for ${course.code}`}
+                    className="w-14 px-1.5 py-1 rounded-lg text-center num-input text-xs font-bold text-indigo-300 bg-obsidian-950/90 border border-indigo-500/30 focus:border-indigo-400 outline-none min-h-[32px]"
                   />
-                  <span className="text-slate-400 text-xs whitespace-nowrap">/ {course.externalRawMax}</span>
+                  <span className="text-slate-400 text-[11px] whitespace-nowrap">/ {course.externalRawMax}</span>
                 </div>
               </div>
 
-              {/* Slider Track with Live Tickmarks */}
-              <div className="relative pt-0.5">
-                <input
-                  type="range"
-                  min="0"
-                  max={course.externalRawMax}
-                  step="0.5"
-                  value={course.externalTargetScore}
-                  onChange={(e) => onUpdateExternal(course.id, parseFloat(e.target.value) || 0)}
-                  className="w-full h-2.5 bg-obsidian-800 rounded-lg slider-tactile appearance-none border border-white/10 cursor-pointer"
-                />
+              {/* Tactile Slider */}
+              <input
+                type="range"
+                min="0"
+                max={course.externalRawMax}
+                step="0.5"
+                value={course.externalTargetScore}
+                onChange={(e) => onUpdateExternal(course.id, parseFloat(e.target.value) || 0)}
+                aria-label={`External target slider for ${course.code}`}
+                className="w-full h-2 bg-obsidian-800 rounded-lg slider-tactile appearance-none border border-white/10 cursor-pointer"
+              />
 
-                {/* Tick marks on slider track for grade thresholds (Detailed mode only) */}
-                {isDetailedView && (
-                  <div className="relative w-full h-3 mt-1">
-                    {targetRequirements.map((req) => {
-                      if (!req.possible && !req.alreadyAchieved) return null;
-                      const leftPercent = req.alreadyAchieved 
-                        ? 0 
-                        : (req.requiredExternalRaw / course.externalRawMax) * 100;
-                      
-                      if (leftPercent < 0 || leftPercent > 100) return null;
-
+              {/* Inline 1-Tap Grade Snap Chips */}
+              {quickSnapTiers.length > 0 && (
+                <div className="flex items-center justify-between gap-1.5 pt-0.5">
+                  <span className="text-[10px] font-mono text-slate-500 flex items-center gap-0.5 flex-shrink-0">
+                    <Zap className="w-2.5 h-2.5 text-cyan-400" />
+                    <span>Snap:</span>
+                  </span>
+                  <div className="flex items-center gap-1 flex-wrap justify-end">
+                    {quickSnapTiers.map((t) => {
+                      const active = predictedGrade === t.grade && !isUnentered;
                       return (
-                        <div
-                          key={req.grade}
-                          className="absolute -top-1 transform -translate-x-1/2 flex flex-col items-center pointer-events-none"
-                          style={{ left: `${leftPercent}%` }}
+                        <button
+                          key={t.grade}
+                          type="button"
+                          onClick={() => onUpdateExternal(course.id, t.alreadyAchieved ? 0 : t.requiredExternalRaw)}
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold border transition-all active:scale-95 ${
+                            active
+                              ? 'bg-cyan-500/20 text-cyan-200 border-cyan-400/60'
+                              : 'bg-obsidian-900 text-slate-300 border-white/10 hover:border-cyan-500/40 hover:text-cyan-300'
+                          }`}
+                          title={t.alreadyAchieved ? `${t.grade} secured` : `Set External to ${t.requiredExternalRaw}/${course.externalRawMax}`}
                         >
-                          <div className="w-[1.5px] h-2 bg-slate-500/60" />
-                          <span className="text-[9px] font-mono text-slate-400 scale-90">
-                            {req.grade}
-                          </span>
-                        </div>
+                          {t.grade} {t.alreadyAchieved ? '✓' : t.requiredExternalRaw}
+                        </button>
                       );
                     })}
                   </div>
-                )}
-              </div>
+                </div>
+              )}
 
-              {/* Dynamic Target Roadmap Milestone Pill (Detailed mode only — hidden in Simple mode) */}
+              {/* Optional Detailed Cutoff Summary */}
               {isDetailedView && (
-                <div className="text-[11px] font-mono text-slate-400 flex flex-wrap items-center justify-between gap-1 pt-0.5">
-                  {nextTarget ? (
-                    <span className="text-cyan-300 flex items-center gap-1">
-                      <Flame className="w-3 h-3 text-amber-400 inline flex-shrink-0" />
-                      <span>Target <strong className="text-cyan-200">{nextTarget.requiredExternalRaw}</strong> for <strong className="text-white">Grade {nextTarget.grade}</strong></span>
-                      <span className="text-[10px] text-slate-400">
-                        (~{result.gradeCutoffs[nextTarget.grade]}+ safe)
-                      </span>
-                    </span>
-                  ) : totalWeightedScore >= result.gradeCutoffs['A+'] ? (
-                    <span className="text-emerald-400 font-medium">
-                      ✓ High-Percentile Safe Zone (A+ ~{result.gradeCutoffs['A+']}+)
-                    </span>
-                  ) : (
-                    <span className="text-slate-400">
-                      Enter internal marks to unlock targets
-                    </span>
-                  )}
-
-                  <span className="text-slate-500 text-[10px]" title="Relative curve: actual cutoff varies across sections">
-                    Cohort Relative
-                  </span>
+                <div className="text-[10px] font-mono text-slate-400 flex items-center justify-between pt-0.5">
+                  <span>Score: {totalWeightedScore.toFixed(1)}/100</span>
+                  <span>A+ ≥{result.gradeCutoffs['A+']}</span>
                 </div>
               )}
             </div>
           )
         )}
 
-        {/* Detailed Breakdown Button */}
+        {/* Footer Action */}
         <button
+          type="button"
           onClick={() => onInspect(course.id)}
-          className="w-full min-h-[38px] sm:min-h-[40px] py-2 px-3 rounded-xl bg-obsidian-850 hover:bg-obsidian-800 active:scale-[0.99] text-slate-300 hover:text-white border border-white/10 text-xs font-medium flex items-center justify-center gap-1.5 transition-all shadow-sm"
+          className="w-full min-h-[36px] py-1.5 px-3 rounded-xl bg-obsidian-850 hover:bg-obsidian-800 active:scale-[0.99] text-slate-200 hover:text-white border border-white/10 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all"
         >
           <span>{course.customCutoffs ? 'Details • Custom Cutoffs' : 'Details • Snap & Cutoffs'}</span>
           <ChevronRight className="w-3.5 h-3.5 text-cyan-400" />
