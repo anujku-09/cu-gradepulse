@@ -141,6 +141,8 @@ export const App: React.FC = () => {
   // 6. Filter Tab: All, Core Marks (A), Direct (B), Dual-Mode (C)
   const [filterGroup, setFilterGroup] = useState<'ALL' | 'A' | 'B' | 'C'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [filterMode, setFilterMode] = useState<'ALL' | 'THEORY' | 'HYBRID' | 'PRACTICAL' | 'DIRECT'>('ALL');
+  const [filterCredits, setFilterCredits] = useState<'ALL' | 'HIGH' | 'MID' | 'LOW'>('ALL');
 
   // 7. Core Calculations
   const calculation: SemesterCalculation = useMemo(() => {
@@ -441,17 +443,32 @@ export const App: React.FC = () => {
     setIsSetupWizardOpen(true);
   }, []);
 
-  // Filtered courses for grid
+// Filtered courses for grid
   const displayedCourses = useMemo(() => {
-    return courses.filter(c => {
+    return courses.filter((c) => {
+      // 1. Group filter
       if (filterGroup !== 'ALL' && c.group !== filterGroup) return false;
+
+      // 2. Mode / Scheme filter (handles both Legacy & NEP schemes)
+      if (filterMode === 'THEORY' && !['Theory', 'TheoryNEP', 'TheoryMCQ_GR', 'TheoryMCQ_MNG'].includes(c.type)) return false;
+      if (filterMode === 'HYBRID' && !['Hybrid', 'HybridNEP'].includes(c.type)) return false;
+      if (filterMode === 'PRACTICAL' && !['Practical', 'PracticalNEP', 'ContinuousEvaluation'].includes(c.type)) return false;
+      if (filterMode === 'DIRECT' && c.type !== 'DirectGrade') return false;
+
+      // 3. Credits filter
+      if (filterCredits === 'HIGH' && c.credits < 4) return false;
+      if (filterCredits === 'MID' && (c.credits < 2.5 || c.credits >= 4)) return false;
+      if (filterCredits === 'LOW' && c.credits >= 2.5) return false;
+
+      // 4. Search query
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         return c.code.toLowerCase().includes(q) || c.name.toLowerCase().includes(q);
       }
+
       return true;
     });
-  }, [courses, filterGroup, searchQuery]);
+  }, [courses, filterGroup, filterMode, filterCredits, searchQuery]);
 
   // Selected course for slide-over inspector
   const inspectedCourse = useMemo(() => {
@@ -545,10 +562,11 @@ export const App: React.FC = () => {
         />
 
         {/* Batch, Semester, Cohort Track Quick Bar & Add Subject */}
-        <div className="mb-4 p-3 sm:p-3.5 rounded-2xl bg-obsidian-850/60 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div className="flex items-center justify-between sm:justify-start gap-2 flex-wrap">
-            {/* Batch & Semester Switcher */}
-            <div className="flex items-center gap-1 bg-obsidian-900/90 border border-white/10 rounded-xl p-1">
+        <div className="mb-3 sm:mb-4 p-2 sm:p-3.5 rounded-xl sm:rounded-2xl bg-obsidian-850/60 border border-white/10 flex items-center justify-between gap-2">
+          {/* Left Side: Desktop Batch/Sem Switcher + Cohort Pill (Mobile shows Cohort Pill or Credits) */}
+          <div className="flex items-center gap-2 min-w-0">
+            {/* Batch & Semester Switcher (Desktop/Tablet only — Navbar already handles this on Mobile) */}
+            <div className="hidden sm:flex items-center gap-1 bg-obsidian-900/90 border border-white/10 rounded-xl p-1 flex-shrink-0">
               <select
                 value={batchYear}
                 onChange={(e) => handleSelectBatch(e.target.value)}
@@ -576,148 +594,174 @@ export const App: React.FC = () => {
               </select>
             </div>
 
-            {currentSemester === 5 && (
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs text-slate-400 font-medium hidden xs:inline">Cohort:</span>
-                <button
-                  type="button"
-                  onClick={() => setIsTrackModalOpen(true)}
-                  className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-cyan-950/70 hover:bg-cyan-900/70 border border-cyan-500/40 text-cyan-300 text-xs font-semibold shadow-[0_0_12px_rgba(6,182,212,0.2)] transition-all min-h-[34px]"
-                >
-                  <span>{COHORT_TRACKS_INFO.find(t => t.id === currentTrackId)?.icon || '🌐'}</span>
-                  <span>{COHORT_TRACKS_INFO.find(t => t.id === currentTrackId)?.name || 'General CSE'}</span>
-                  <span className="text-[10px] text-cyan-400 font-mono">(Switch)</span>
-                </button>
-              </div>
+            {currentSemester === 5 ? (
+              <button
+                type="button"
+                onClick={() => setIsTrackModalOpen(true)}
+                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-cyan-950/70 hover:bg-cyan-900/70 border border-cyan-500/40 text-cyan-300 text-xs font-semibold shadow-[0_0_12px_rgba(6,182,212,0.2)] transition-all min-h-[36px] min-w-0 touch-manipulation"
+              >
+                <span className="flex-shrink-0">{COHORT_TRACKS_INFO.find(t => t.id === currentTrackId)?.icon || '🌐'}</span>
+                <span className="truncate">{COHORT_TRACKS_INFO.find(t => t.id === currentTrackId)?.name || 'General CSE'}</span>
+                <span className="text-[10px] text-cyan-400 font-mono flex-shrink-0">▾</span>
+              </button>
+            ) : (
+              <span className="sm:hidden text-xs font-mono font-semibold text-slate-300 pl-1.5 truncate">
+                {calculation.totalGradedCredits.toFixed(1)} Graded Cr
+              </span>
             )}
-            <span className="text-[11px] text-slate-400 hidden md:inline truncate max-w-sm">
-              • {currentSemester === 5
+
+            <span className="text-[11px] text-slate-400 hidden lg:inline truncate max-w-sm">
+              {currentSemester === 5
                 ? COHORT_TRACKS_INFO.find(t => t.id === currentTrackId)?.electiveHighlight
                 : SEMESTER_METADATA[currentSemester].subtitle}
             </span>
           </div>
 
-          <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
-            <span className="text-[11px] font-mono text-slate-400 sm:hidden">
-              {calculation.totalGradedCredits.toFixed(1)} Graded Credits
-            </span>
-            <button
-              type="button"
-              onClick={() => setIsAddSubjectModalOpen(true)}
-              className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-900/50 to-violet-900/50 hover:from-indigo-800/60 hover:to-violet-800/60 text-indigo-200 border border-indigo-500/30 text-xs font-semibold flex items-center gap-1.5 transition-all shadow-[0_0_10px_rgba(99,102,241,0.15)] min-h-[36px] active:scale-95"
-            >
-              <Plus className="w-3.5 h-3.5 text-indigo-400" />
-              <span>Add Subject</span>
-            </button>
-          </div>
+          {/* Right Side: Single Compact Add Subject CTA */}
+          <button
+            type="button"
+            onClick={() => setIsAddSubjectModalOpen(true)}
+            className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-900/60 to-violet-900/60 hover:from-indigo-800/70 hover:to-violet-800/70 text-indigo-200 border border-indigo-500/35 text-xs font-semibold flex items-center gap-1.5 transition-all shadow-[0_0_10px_rgba(99,102,241,0.15)] min-h-[36px] whitespace-nowrap flex-shrink-0 active:scale-95 touch-manipulation"
+          >
+            <Plus className="w-3.5 h-3.5 text-indigo-400" />
+            <span>Add Subject</span>
+          </button>
         </div>
 
         {/* Section Header & Bento Filters */}
-        <div id="course-matrix" className="space-y-3 mb-5 scroll-mt-20">
-          {/* Header row: title and status badge */}
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="flex items-center gap-2">
+<div id="course-matrix" className="space-y-2.5 mb-4 scroll-mt-20">
+          {/* Compact Single-Line Header */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
               <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 flex-shrink-0">
-                <Grid className="w-4 h-4 text-cyan-400" />
+                <Grid className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-cyan-400" />
               </div>
-              <div>
-                <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-white flex items-center gap-2">
-                  <span>{SEMESTER_METADATA[currentSemester].title} Course Matrix</span>
+              <div className="min-w-0">
+                <h2 className="text-sm sm:text-lg font-extrabold tracking-tight text-white truncate">
+                  {SEMESTER_METADATA[currentSemester].title} Subjects
                 </h2>
-                <div className="flex items-center gap-2 text-[11px] font-mono text-slate-400">
-                  <span>{courses.filter(c => !c.isExcluded).length} of {courses.length} Contributing in SGPA</span>
+                <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-mono text-slate-400">
+                  <span>{courses.filter(c => !c.isExcluded).length}/{courses.length} active</span>
                   {courses.some(c => c.isExcluded) && (
                     <button
                       type="button"
                       onClick={handleIncludeAllCourses}
-                      className="text-cyan-400 hover:text-cyan-300 font-bold underline"
+                      className="text-cyan-400 hover:text-cyan-300 font-bold underline touch-manipulation"
                     >
-                      (Include All)
+                      Include all
                     </button>
                   )}
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-obsidian-850 border border-white/10 text-slate-300">
-                {courses.filter(c => !c.isExcluded).reduce((sum, c) => sum + c.credits, 0).toFixed(1)} Credits
+            {/* Active Filter Reset + Credits Pill */}
+            <div className="flex items-center gap-1.5 flex-shrink-0">
+              {(filterGroup !== 'ALL' || filterMode !== 'ALL' || filterCredits !== 'ALL' || searchQuery) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFilterGroup('ALL');
+                    setFilterMode('ALL');
+                    setFilterCredits('ALL');
+                    setSearchQuery('');
+                  }}
+                  className="text-[10px] font-mono px-2 py-1 rounded-lg bg-rose-950/60 border border-rose-500/35 text-rose-300 hover:text-white transition-colors touch-manipulation"
+                >
+                  Reset
+                </button>
+              )}
+              <span className="text-[11px] font-mono font-semibold px-2.5 py-1 rounded-full bg-obsidian-850 border border-white/10 text-cyan-300">
+                {courses.filter(c => !c.isExcluded).reduce((sum, c) => sum + c.credits, 0).toFixed(1)} Cr
               </span>
             </div>
           </div>
 
-          {/* Search Bar & Filter Strip */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-            {/* Search filter input */}
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          {/* Search + Multi-Dimensional Filter Strip (Group + Scheme Mode + Credits) */}
+          <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-2">
+            {/* Compact Search Input */}
+            <div className="relative flex-1 min-w-0">
+              <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={`Search subject (e.g. ${batchYear}${currentSemester <= 4 ? 'CSH-101' : 'CST-302'})...`}
-                className="w-full pl-9 pr-8 py-2 rounded-xl bg-obsidian-850/80 border border-white/10 text-xs sm:text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500/60 min-h-[40px] font-sans"
+                placeholder={`Filter ${courses.length} subjects by code or name...`}
+                className="w-full pl-8 sm:pl-9 pr-8 py-1.5 sm:py-2 rounded-xl bg-obsidian-850/80 border border-white/10 text-xs sm:text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500/60 min-h-[38px] sm:min-h-[40px] font-sans"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1"
+                  aria-label="Clear subject search"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
 
-            {/* Filter Pills with Horizontal Touch-Scroll on mobile */}
-            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5 flex-shrink-0">
-              <button
-                type="button"
-                onClick={() => setFilterGroup('ALL')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border min-h-[36px] ${
-                  filterGroup === 'ALL'
-                    ? 'bg-cyan-950 text-cyan-300 border-cyan-500/50 shadow-[0_0_10px_rgba(6,182,212,0.2)]'
-                    : 'bg-obsidian-850/70 text-slate-400 border-white/5 hover:text-slate-200'
+            {/* Single Horizontal Scrollable Filter Bar (Zero Wrapping on Mobile) */}
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-shrink-0">
+              {/* Group Pills (auto-hides empty groups like Direct Grade (0) on Sem 1) */}
+              {([
+                { id: 'ALL', label: `All (${courses.length})`, count: courses.length },
+                { id: 'A', label: `Core (${courses.filter(c => c.group === 'A').length})`, count: courses.filter(c => c.group === 'A').length },
+                { id: 'B', label: `Elective (${courses.filter(c => c.group === 'B').length})`, count: courses.filter(c => c.group === 'B').length },
+                { id: 'C', label: `TPP/MNG (${courses.filter(c => c.group === 'C').length})`, count: courses.filter(c => c.group === 'C').length },
+              ] as const)
+                .filter(tab => tab.id === 'ALL' || tab.count > 0)
+                .map(tab => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setFilterGroup(tab.id)}
+                    className={`px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-all border min-h-[34px] flex-shrink-0 touch-manipulation ${
+                      filterGroup === tab.id
+                        ? 'bg-cyan-950 text-cyan-300 border-cyan-500/50 shadow-[0_0_10px_rgba(6,182,212,0.2)]'
+                        : 'bg-obsidian-850/70 text-slate-400 border-white/10 hover:text-slate-200'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+
+              <span className="h-4 w-px bg-white/10 flex-shrink-0 mx-0.5" />
+
+              {/* Scheme / Type Filter Dropdown (Theory, Hybrid, Practical, Direct) */}
+              <select
+                value={filterMode}
+                onChange={(e) => setFilterMode(e.target.value as typeof filterMode)}
+                aria-label="Filter by evaluation scheme"
+                className={`px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-mono font-semibold border min-h-[34px] flex-shrink-0 focus:outline-none cursor-pointer touch-manipulation ${
+                  filterMode !== 'ALL'
+                    ? 'bg-indigo-950/80 text-indigo-300 border-indigo-500/50'
+                    : 'bg-obsidian-850/80 text-slate-300 border-white/10'
                 }`}
               >
-                All ({courses.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilterGroup('A')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border min-h-[36px] ${
-                  filterGroup === 'A'
-                    ? 'bg-cyan-950 text-cyan-300 border-cyan-500/50 shadow-[0_0_10px_rgba(6,182,212,0.2)]'
-                    : 'bg-obsidian-850/70 text-slate-400 border-white/5 hover:text-slate-200'
+                <option value="ALL" className="bg-obsidian-900">Type: All</option>
+                <option value="THEORY" className="bg-obsidian-900">Theory</option>
+                <option value="HYBRID" className="bg-obsidian-900">Hybrid</option>
+                <option value="PRACTICAL" className="bg-obsidian-900">Practical / Lab</option>
+                <option value="DIRECT" className="bg-obsidian-900">Direct Grade</option>
+              </select>
+
+              {/* Credits Weight Filter Dropdown (High Impact 4+, Standard 3, Low 1-2) */}
+              <select
+                value={filterCredits}
+                onChange={(e) => setFilterCredits(e.target.value as typeof filterCredits)}
+                aria-label="Filter by course credits"
+                className={`px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-mono font-semibold border min-h-[34px] flex-shrink-0 focus:outline-none cursor-pointer touch-manipulation ${
+                  filterCredits !== 'ALL'
+                    ? 'bg-emerald-950/80 text-emerald-300 border-emerald-500/50'
+                    : 'bg-obsidian-850/80 text-slate-300 border-white/10'
                 }`}
-                title="Group A: Core Theory & Lab Courses"
               >
-                Core ({courses.filter(c => c.group === 'A').length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilterGroup('B')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border min-h-[36px] ${
-                  filterGroup === 'B'
-                    ? 'bg-cyan-950 text-cyan-300 border-cyan-500/50 shadow-[0_0_10px_rgba(6,182,212,0.2)]'
-                    : 'bg-obsidian-850/70 text-slate-400 border-white/5 hover:text-slate-200'
-                }`}
-                title="Group B: Direct Grade Elective (NPTEL / MOOC)"
-              >
-                Direct Grade ({courses.filter(c => c.group === 'B').length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilterGroup('C')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border min-h-[36px] ${
-                  filterGroup === 'C'
-                    ? 'bg-cyan-950 text-cyan-300 border-cyan-500/50 shadow-[0_0_10px_rgba(6,182,212,0.2)]'
-                    : 'bg-obsidian-850/70 text-slate-400 border-white/5 hover:text-slate-200'
-                }`}
-                title="Group C: Soft Skills & Aptitude Courses"
-              >
-                Aptitude & Skills ({courses.filter(c => c.group === 'C').length})
-              </button>
+                <option value="ALL" className="bg-obsidian-900">Credits: All</option>
+                <option value="HIGH" className="bg-obsidian-900">4–5 Cr (High Impact)</option>
+                <option value="MID" className="bg-obsidian-900">3 Cr (Standard)</option>
+                <option value="LOW" className="bg-obsidian-900">1–2 Cr (Labs/Minor)</option>
+              </select>
             </div>
           </div>
         </div>
