@@ -38,8 +38,8 @@ export interface SemesterMetaInfo {
 export const SEMESTER_METADATA: Record<SemesterId, SemesterMetaInfo> = {
   1: { id: 1, roman: 'I', title: 'Semester I', subtitle: 'Foundations & Physics', targetCredits: 21 },
   2: { id: 2, roman: 'II', title: 'Semester II', subtitle: 'Data Structures & Digital Logic', targetCredits: 23 },
-  3: { id: 3, roman: 'III', title: 'Semester III', subtitle: 'Architecture, DBMS & P&S', targetCredits: 22 },
-  4: { id: 4, roman: 'IV', title: 'Semester IV', subtitle: 'OS, Java OOP, DAA & SE', targetCredits: 27 },
+  3: { id: 3, roman: 'III', title: 'Semester III', subtitle: 'OOP, Architecture, DBMS & P&S', targetCredits: 25 },
+  4: { id: 4, roman: 'IV', title: 'Semester IV', subtitle: 'OS, Python, DAA & SE', targetCredits: 26 },
   5: { id: 5, roman: 'V', title: 'Semester V', subtitle: 'Core CSE & Specialization Tracks', targetCredits: 23 },
   6: { id: 6, roman: 'VI', title: 'Semester VI', subtitle: 'System Design, TOC & Capstone-I', targetCredits: 25 },
   7: { id: 7, roman: 'VII', title: 'Semester VII', subtitle: 'PDC, Summer Training & Capstone-II', targetCredits: 17 },
@@ -55,7 +55,7 @@ export function getDefaultPreviousCredits(semester: SemesterId): number {
     case 1: return 0;
     case 2: return 21;
     case 3: return 44;
-    case 4: return 66;
+    case 4: return 69;
     case 5: return 76;
     case 6: return 99;
     case 7: return 124;
@@ -164,22 +164,24 @@ export const MASTER_CSE_CATALOG: CatalogSubject[] = [
   // ========================
   { id: 'sem3-cst201', baseCode: 'CST-201', name: 'Computer Organization and Architecture', credits: 3.0, defaultType: 'Theory', group: 'A', defaultSemester: 3, tags: ['coa', 'architecture'] },
   { id: 'sem3-csh202', baseCode: 'CSH-202', name: 'Advanced Data Structures and Algorithms', credits: 4.0, defaultType: 'Hybrid', group: 'A', defaultSemester: 3, tags: ['adsa', 'dsa', 'trees', 'graphs'] },
-  { id: 'sem3-csp203', baseCode: 'CSP-203', name: 'Python Programming', credits: 2.0, defaultType: 'Practical', group: 'A', defaultSemester: 3, tags: ['python'] },
+  { id: 'sem3-csh208', baseCode: 'CSH-208', name: 'Object Oriented Programming', credits: 3.0, defaultType: 'Hybrid', group: 'A', defaultSemester: 3, tags: ['java', 'oops', 'oop'] },
   { id: 'sem3-csh204', baseCode: 'CSH-204', name: 'Database Management System', credits: 4.0, defaultType: 'Hybrid', group: 'A', defaultSemester: 3, tags: ['dbms', 'sql'] },
   { id: 'sem3-smt241', baseCode: 'SMT-241', name: 'Probability and Statistics', credits: 4.0, defaultType: 'Theory', group: 'A', defaultSemester: 3, tags: ['pns', 'maths', 'statistics'] },
   { id: 'sem3-uct296', baseCode: 'UCT-296', name: 'Universal Human Values-2', credits: 2.0, defaultType: 'Theory', group: 'A', defaultSemester: 3, tags: ['uhv'] },
-  { id: 'sem3-uci203', baseCode: 'UCI-203', name: 'Social Internship', credits: 2.0, defaultType: 'ContinuousEvaluation', group: 'A', defaultSemester: 3, tags: ['internship', 'social'] },
+  { id: 'sem3-uci203', baseCode: 'UCI-203', name: 'Social Internship', credits: 2.0, defaultType: 'DirectGrade', group: 'B', defaultSemester: 3, tags: ['internship', 'social'] },
   { id: 'sem3-tdp211', baseCode: 'TDP-211', name: 'Soft Skills-I', credits: 1.0, defaultType: 'Practical', group: 'C', defaultSemester: 3, tags: ['soft skills', 'mng'] },
+  { id: 'sem3-int221', baseCode: 'INT-221', name: 'Entrepreneur Mindset', credits: 1.0, defaultType: 'DirectGrade', group: 'B', defaultSemester: 3, tags: ['entrepreneurship', 'mindset'] },
+  { id: 'sem3-rst231', baseCode: 'RST-231', name: 'Critical Inquiry', credits: 1.0, defaultType: 'DirectGrade', group: 'B', defaultSemester: 3, tags: ['critical inquiry'] },
 
   // ========================
   // SEMESTER 4 (27 Cr)
   // ========================
   { id: 'sem4-cst206', baseCode: 'CST-206', name: 'Software Engineering', credits: 3.0, defaultType: 'Theory', group: 'A', defaultSemester: 4, tags: ['se', 'sdlc'] },
   { id: 'sem4-cst205', baseCode: 'CST-205', name: 'Operating System', credits: 3.0, defaultType: 'Theory', group: 'A', defaultSemester: 4, tags: ['os', 'scheduling'] },
-  { id: 'sem4-csh207', baseCode: 'CSH-207', name: 'Object Oriented Programming using JAVA', credits: 3.0, defaultType: 'Hybrid', group: 'A', defaultSemester: 4, tags: ['java', 'oops', 'oop'] },
-  { id: 'sem4-csh208', baseCode: 'CSH-208', name: 'Design and Analysis of Algorithms', credits: 4.0, defaultType: 'Hybrid', group: 'A', defaultSemester: 4, tags: ['daa', 'algorithms'] },
+  { id: 'sem4-csp203', baseCode: 'CSP-203', name: 'Python Programming', credits: 2.0, defaultType: 'Practical', group: 'A', defaultSemester: 4, tags: ['python'] },
+  { id: 'sem4-csh303', baseCode: 'CSH-303', name: 'Design and Analysis of Algorithms', credits: 4.0, defaultType: 'Hybrid', group: 'A', defaultSemester: 4, tags: ['daa', 'algorithms'] },
   { id: 'sem4-cst2xx', baseCode: 'CST-2XX', name: 'Professional Elective-I', credits: 3.0, defaultType: 'DirectGrade', group: 'B', defaultSemester: 4, tags: ['pe1', 'elective'] },
-  { id: 'sem4-csr208', baseCode: 'CSR-208', name: 'Semester Mini Project', credits: 2.0, defaultType: 'ContinuousEvaluation', group: 'A', defaultSemester: 4, tags: ['project', 'mini'] },
+  { id: 'sem4-csr208', baseCode: 'CSR-208', name: 'Semester Mini Project', credits: 2.0, defaultType: 'DirectGrade', group: 'B', defaultSemester: 4, tags: ['project', 'mini'] },
   { id: 'sem4-tdt292', baseCode: 'TDT-292', name: 'TPP: Aptitude-II', credits: 4.0, defaultType: 'Theory', group: 'C', defaultSemester: 4, tags: ['aptitude', 'tpp', 'mng'] },
   { id: 'sem4-tdp291', baseCode: 'TDP-291', name: 'TPP: Soft Skills-II', credits: 2.0, defaultType: 'Practical', group: 'C', defaultSemester: 4, tags: ['soft skills', 'tpp', 'mng'] },
   { id: 'sem4-cst254', baseCode: 'CST-254', name: 'NTPP: Introduction to Soft Computing', credits: 4.0, defaultType: 'Theory', group: 'A', defaultSemester: 4, tags: ['soft computing', 'ntpp', 'fuzzy'] },
@@ -197,7 +199,7 @@ export const MASTER_CSE_CATALOG: CatalogSubject[] = [
   { id: 'sem5-cst302-cn', baseCode: 'CST-302', name: 'Computer Networks', credits: 3.0, defaultType: 'Theory', group: 'A', defaultSemester: 5, batchNote: "24 Batch", tags: ['cn', 'networks'] },
   { id: 'sem5-cst302-nm', baseCode: 'CST-302', name: 'Numerical Methods', credits: 4.0, defaultType: 'Theory', group: 'A', defaultSemester: 5, batchNote: "25 Batch Variant", tags: ['numerical', 'maths', '25 batch'] },
   { id: 'sem5-cst303-cn', baseCode: 'CST-303', name: 'Computer Networks', credits: 3.0, defaultType: 'Theory', group: 'A', defaultSemester: 5, batchNote: "25 Batch", tags: ['cn', 'networks', '25 batch'] },
-  { id: 'sem5-csi305', baseCode: 'CSI-305', name: 'Summer Training', credits: 1.0, defaultType: 'ContinuousEvaluation', group: 'A', defaultSemester: 5, batchNote: "25 Batch", tags: ['training', 'internship', '25 batch'] },
+  { id: 'sem5-csi305', baseCode: 'CSI-305', name: 'Summer Training', credits: 1.0, defaultType: 'DirectGrade', group: 'B', defaultSemester: 5, batchNote: "25 Batch", tags: ['training', 'internship', '25 batch'] },
   { id: 'sem5-csh305', baseCode: 'CSH-305', name: 'Fundamentals of Image Processing', credits: 4.0, defaultType: 'Hybrid', group: 'A', defaultSemester: 5, batchNote: "25 Batch", tags: ['dip', 'image processing', '25 batch'] },
   { id: 'sem5-csh352', baseCode: 'CSH-352', name: 'PE-II: Programming in Swift (Apple)', credits: 3.0, defaultType: 'Hybrid', group: 'A', defaultSemester: 5, tags: ['apple', 'swift', 'ios'] },
   { id: 'sem5-csp353', baseCode: 'CSP-353', name: 'PE-III: Application Design & Dev for iOS (Apple)', credits: 3.0, defaultType: 'Hybrid', group: 'A', defaultSemester: 5, tags: ['apple', 'ios'] },
@@ -221,7 +223,7 @@ export const MASTER_CSE_CATALOG: CatalogSubject[] = [
   { id: 'sem6-cst307', baseCode: 'CST-307', name: 'Theory of Computation', credits: 3.0, defaultType: 'Theory', group: 'A', defaultSemester: 6, tags: ['toc', 'automata'] },
   { id: 'sem6-pe4', baseCode: 'CST-3XX', name: 'Professional Elective-IV', credits: 3.0, defaultType: 'DirectGrade', group: 'B', defaultSemester: 6, tags: ['pe4', 'elective'] },
   { id: 'sem6-pe5', baseCode: 'CST-3XX', name: 'Professional Elective-V', credits: 3.0, defaultType: 'DirectGrade', group: 'B', defaultSemester: 6, tags: ['pe5', 'elective'] },
-  { id: 'sem6-csr308', baseCode: 'CSR-308', name: 'Capstone Project-I', credits: 3.0, defaultType: 'ContinuousEvaluation', group: 'A', defaultSemester: 6, tags: ['capstone', 'project'] },
+  { id: 'sem6-csr308', baseCode: 'CSR-308', name: 'Capstone Project-I', credits: 3.0, defaultType: 'DirectGrade', group: 'B', defaultSemester: 6, tags: ['capstone', 'project'] },
   { id: 'sem6-tdp361', baseCode: 'TDP-361', name: 'TPP: Soft Skills-IV', credits: 1.0, defaultType: 'Practical', group: 'C', defaultSemester: 6, tags: ['soft skills', 'tpp', 'mng'] },
   { id: 'sem6-tdt362', baseCode: 'TDT-362', name: 'TPP: Aptitude-IV', credits: 2.0, defaultType: 'Theory', group: 'C', defaultSemester: 6, tags: ['aptitude', 'tpp', 'mng'] },
   { id: 'sem6-cst308', baseCode: 'CST-308', name: 'NTPP: Software Project Management', credits: 3.0, defaultType: 'Theory', group: 'A', defaultSemester: 6, tags: ['spm', 'ntpp', 'management'] },
@@ -234,10 +236,10 @@ export const MASTER_CSE_CATALOG: CatalogSubject[] = [
   // ========================
   { id: 'sem7-cst404', baseCode: 'CST-404', name: 'Parallel and Distributed Computing', credits: 3.0, defaultType: 'Theory', group: 'A', defaultSemester: 7, tags: ['pdc', 'distributed'] },
   { id: 'sem7-csh4xx', baseCode: 'CSH-4XX', name: 'Professional Elective-VI', credits: 3.0, defaultType: 'DirectGrade', group: 'B', defaultSemester: 7, tags: ['pe6', 'elective'] },
-  { id: 'sem7-csr401', baseCode: 'CSR-401', name: 'Capstone Project-II', credits: 3.0, defaultType: 'ContinuousEvaluation', group: 'A', defaultSemester: 7, tags: ['capstone', 'project'] },
+  { id: 'sem7-csr401', baseCode: 'CSR-401', name: 'Capstone Project-II', credits: 3.0, defaultType: 'DirectGrade', group: 'B', defaultSemester: 7, tags: ['capstone', 'project'] },
   { id: 'sem7-oe1', baseCode: 'OE-1', name: 'Open Elective-I', credits: 3.0, defaultType: 'DirectGrade', group: 'B', defaultSemester: 7, tags: ['open elective', 'oe1'] },
   { id: 'sem7-uct494', baseCode: 'UCT-494', name: 'Environmental Science, Waste and Disaster Management', credits: 2.0, defaultType: 'Theory', group: 'A', defaultSemester: 7, tags: ['evs', 'environment'] },
-  { id: 'sem7-csi402', baseCode: 'CSI-402', name: 'Institute/Industrial Summer Training', credits: 1.0, defaultType: 'ContinuousEvaluation', group: 'A', defaultSemester: 7, tags: ['training', 'internship'] },
+  { id: 'sem7-csi402', baseCode: 'CSI-402', name: 'Institute/Industrial Summer Training', credits: 1.0, defaultType: 'DirectGrade', group: 'B', defaultSemester: 7, tags: ['training', 'internship'] },
   { id: 'sem7-csp403', baseCode: 'CSP-403', name: 'Competitive Coding-IV', credits: 1.0, defaultType: 'Practical', group: 'A', defaultSemester: 7, tags: ['cc4', 'coding'] },
   { id: 'sem7-uct402', baseCode: 'UCT-402', name: 'Academic Writing Skills and IPR', credits: 1.0, defaultType: 'Theory', group: 'A', defaultSemester: 7, tags: ['ipr', 'writing'] },
 
@@ -245,10 +247,10 @@ export const MASTER_CSE_CATALOG: CatalogSubject[] = [
   // SEMESTER 8 (12 Cr)
   // ========================
   { id: 'sem8-csh4xx', baseCode: 'CSH-4XX', name: 'Elective-VII', credits: 3.0, defaultType: 'DirectGrade', group: 'B', defaultSemester: 8, tags: ['pe7', 'elective'] },
-  { id: 'sem8-csr404', baseCode: 'CSR-404', name: 'Capstone Project-III', credits: 4.0, defaultType: 'ContinuousEvaluation', group: 'A', defaultSemester: 8, tags: ['capstone', 'project'] },
+  { id: 'sem8-csr404', baseCode: 'CSR-404', name: 'Capstone Project-III', credits: 4.0, defaultType: 'DirectGrade', group: 'B', defaultSemester: 8, tags: ['capstone', 'project'] },
   { id: 'sem8-oe2', baseCode: 'OE-2', name: 'Open Elective-II', credits: 3.0, defaultType: 'DirectGrade', group: 'B', defaultSemester: 8, tags: ['open elective', 'oe2'] },
   { id: 'sem8-uct412', baseCode: 'UCT-412', name: 'Professional Ethics', credits: 2.0, defaultType: 'Theory', group: 'A', defaultSemester: 8, tags: ['ethics'] },
-  { id: 'sem8-int401', baseCode: 'INT-401', name: 'Industrial Internship Project', credits: 12.0, defaultType: 'ContinuousEvaluation', group: 'A', defaultSemester: 8, batchNote: 'Full-Sem Track (Exclude coursework if opted)', tags: ['internship', '6-month', 'project'] },
+  { id: 'sem8-int401', baseCode: 'INT-401', name: 'Industrial Internship Project', credits: 12.0, defaultType: 'DirectGrade', group: 'B', defaultSemester: 8, batchNote: 'Full-Sem Track (Exclude coursework if opted)', tags: ['internship', '6-month', 'project'] },
 ];
 
 /**
@@ -265,11 +267,12 @@ export const SEMESTER_PRESETS: Record<Exclude<SemesterId, 5>, string[]> = {
     'sem2-ecp102', 'sem2-mep102', 'sem2-szt148',
   ],
   3: [
-    'sem3-cst201', 'sem3-csh202', 'sem3-csp203', 'sem3-csh204',
+    'sem3-cst201', 'sem3-csh202', 'sem3-csh208', 'sem3-csh204',
     'sem3-smt241', 'sem3-uct296', 'sem3-uci203', 'sem3-tdp211',
+    'sem3-int221', 'sem3-rst231',
   ],
   4: [
-    'sem4-cst206', 'sem4-cst205', 'sem4-csh207', 'sem4-csh208',
+    'sem4-cst206', 'sem4-cst205', 'sem4-csp203', 'sem4-csh303',
     'sem4-cst2xx', 'sem4-csr208', 'sem4-tdt292', 'sem4-tdp291',
     'sem4-cst254', 'sem4-csp256', 'sem4-csp209', 'sem4-csp210',
   ],
