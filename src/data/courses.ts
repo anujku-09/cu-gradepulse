@@ -245,6 +245,51 @@ export function createNepPracticalComponents(prefix: string, isSample = false): 
   ];
 }
 
+export function createSoftSkillsComponents(prefix: string, isSample = false): AssessmentComponent[] {
+  return [
+    {
+      id: `${prefix}-write-x`,
+      name: 'Write X (Soft Skills)',
+      rawMax: 10,
+      weightage: 10,
+      rawObtained: isSample ? 9 : 0,
+      category: 'Assignment' as const,
+    },
+    {
+      id: `${prefix}-presentation`,
+      name: 'Presentation (Soft Skills)',
+      rawMax: 10,
+      weightage: 10,
+      rawObtained: isSample ? 8.5 : 0,
+      category: 'Assignment' as const,
+    },
+    {
+      id: `${prefix}-attendance`,
+      name: 'Attendance and Engagement Score (LMS)',
+      rawMax: 4,
+      weightage: 4,
+      rawObtained: isSample ? 4 : 0,
+      category: 'Attendance' as const,
+    },
+    ...Array.from({ length: 3 }, (_, i) => ({
+      id: `${prefix}-quiz-${i + 1}`,
+      name: `Quiz-${i + 1} (Unit-${i + 1})`,
+      rawMax: 6,
+      weightage: 2,
+      rawObtained: isSample ? [5, 5.5, 5][i] : 0,
+      category: 'Quiz' as const,
+    })),
+    ...Array.from({ length: 3 }, (_, i) => ({
+      id: `${prefix}-live-assignment-${i + 1}`,
+      name: `Live Assignment-${i + 1} (Unit-${i + 1})`,
+      rawMax: 30,
+      weightage: 10,
+      rawObtained: isSample ? [27, 26, 28][i] : 0,
+      category: 'Assignment' as const,
+    })),
+  ];
+}
+
 export function createNepHybridComponents(prefix: string, isSample = false): AssessmentComponent[] {
   return [
     {
@@ -836,80 +881,7 @@ export function getCoursesTemplate(isSample: boolean = false): Course[] {
       externalRawMax: 40,
       externalWeightage: 40,
       externalTargetScore: isSample ? 32 : 0,
-      components: [
-        {
-          id: 'ss3-write-x',
-          name: 'Write X (Soft Skills)',
-          rawMax: 10,
-          weightage: 10,
-          rawObtained: isSample ? 9 : 0,
-          category: 'Assignment' as const,
-        },
-        {
-          id: 'ss3-pres',
-          name: 'Presentation (Soft Skills)',
-          rawMax: 10,
-          weightage: 10,
-          rawObtained: isSample ? 8.5 : 0,
-          category: 'Assignment' as const,
-        },
-        {
-          id: 'ss3-att',
-          name: 'Attendance & Engagement (LMS)',
-          rawMax: 4,
-          weightage: 4,
-          rawObtained: isSample ? 4 : 0,
-          category: 'Attendance' as const,
-        },
-        {
-          id: 'ss3-quiz-1',
-          name: 'Quiz-1',
-          rawMax: 6,
-          weightage: 2,
-          rawObtained: isSample ? 5 : 0,
-          category: 'Quiz' as const,
-        },
-        {
-          id: 'ss3-quiz-2',
-          name: 'Quiz-2',
-          rawMax: 6,
-          weightage: 2,
-          rawObtained: isSample ? 5.5 : 0,
-          category: 'Quiz' as const,
-        },
-        {
-          id: 'ss3-quiz-3',
-          name: 'Quiz-3',
-          rawMax: 6,
-          weightage: 2,
-          rawObtained: isSample ? 5 : 0,
-          category: 'Quiz' as const,
-        },
-        {
-          id: 'ss3-live-1',
-          name: 'Live Assignment-1',
-          rawMax: 30,
-          weightage: 10,
-          rawObtained: isSample ? 27 : 0,
-          category: 'Assignment' as const,
-        },
-        {
-          id: 'ss3-live-2',
-          name: 'Live Assignment-2',
-          rawMax: 30,
-          weightage: 10,
-          rawObtained: isSample ? 26 : 0,
-          category: 'Assignment' as const,
-        },
-        {
-          id: 'ss3-live-3',
-          name: 'Live Assignment-3',
-          rawMax: 30,
-          weightage: 10,
-          rawObtained: isSample ? 28 : 0,
-          category: 'Assignment' as const,
-        }
-      ]
+      components: createSoftSkillsComponents('ss3', isSample)
     },
 
     // 9. Aptitude-III

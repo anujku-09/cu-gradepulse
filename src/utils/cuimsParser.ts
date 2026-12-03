@@ -95,7 +95,7 @@ function matchComponentInLine(line: string, comp: AssessmentComponent): RegExpMa
   }
   // Attendance Marks / LMS Engagement / Conduct
   if (cName.includes('attendance')) {
-    return line.match(/attendance(?:(?:\s*&|\s*marks)?(?:\s*engagement)?(?:\s*\(lms\))?(?:\s*&(?:\s*professional)?\s*conduct)?)?/i);
+    return line.match(/attendance(?:\s*(?:&|and)\s*engagement)?(?:\s*(?:marks|score))?(?:\s*\(lms\))?(?:\s*&\s*(?:professional\s*)?conduct)?/i);
   }
   // Write X (Soft Skills)
   if (cName.includes('write x')) {
@@ -109,7 +109,7 @@ function matchComponentInLine(line: string, comp: AssessmentComponent): RegExpMa
   if (cName.includes('live assignment')) {
     const numMatch = cName.match(/\d+/);
     const num = numMatch ? numMatch[0] : '1';
-    return line.match(new RegExp(`live\\s*assignment[-_\\s#]*${num}\\b`, 'i'));
+    return line.match(new RegExp(`live\\s*assignment[-_\\s#]*${num}\\b(?:\\s*\\(\\s*unit[-_\\s]*\\d+\\s*\\))?`, 'i'));
   }
   // Experiment / Worksheet / Practical Assessment 1 to 10
   if (cName.includes('experiment') || cName.includes('worksheet') || cName.includes('practical assessment')) {
@@ -121,7 +121,7 @@ function matchComponentInLine(line: string, comp: AssessmentComponent): RegExpMa
   if (cName.includes('quiz-') || cName.includes('quiz 1') || cName.includes('quiz 2') || cName.includes('quiz 3')) {
     const numMatch = cName.match(/\d+/);
     const num = numMatch ? numMatch[0] : '1';
-    return line.match(new RegExp(`quiz[-_\\s#]*${num}\\b`, 'i'));
+    return line.match(new RegExp(`quiz[-_\\s#]*${num}\\b(?:\\s*\\(\\s*unit[-_\\s]*\\d+\\s*\\))?`, 'i'));
   }
   // Generic Quiz (Probability, Java, Networks, Web Dev, Aptitude, etc.)
   if (cName === 'quiz') {
@@ -236,7 +236,7 @@ function findLoadedCourseByLine(line: string, courses: Course[], codeStr?: strin
         (baseCode === 'cst360' && lineClean.includes('iot')) ||
         (baseCode === 'csp361' && (lineClean.includes('microcontroller') || lineClean.includes('sensors'))) ||
         (c.code === 'PE-3' && (lineClean.includes('kpit') || lineClean.includes('virtusa') || lineClean.includes('salesforce') || lineClean.includes('sap') || lineClean.includes('servicenow') || lineClean.includes('tech mahindra') || lineClean.includes('ibm') || lineClean.includes('mlops'))) ||
-        (baseCode === 'tdp311' && lineClean.includes('soft skills')) ||
+        (/^tdp\d+$/.test(baseCode) && lineClean.includes('soft skills')) ||
         (baseCode === 'tdt312' && lineClean.includes('aptitude'))
       ) {
         return c;

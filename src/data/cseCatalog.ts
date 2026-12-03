@@ -7,6 +7,7 @@ import {
   createNepPracticalComponents,
   createNepTheoryComponents,
   createPathwayMcqComponents,
+  createSoftSkillsComponents,
   createStandardHybridComponents,
   createStandardPracticalComponents,
   createStandardTheoryComponents,
@@ -338,9 +339,11 @@ export function createCourseFromCatalog(
       externalRawMax: 40,
       externalWeightage: 40,
       externalTargetScore: isSample ? 34 : 0,
-      components: isNepScheme
-        ? createNepPracticalComponents(compPrefix, isSample)
-        : createStandardPracticalComponents(compPrefix, isSample),
+      components: item.tags?.includes('soft skills')
+        ? createSoftSkillsComponents(compPrefix, isSample)
+        : isNepScheme
+          ? createNepPracticalComponents(compPrefix, isSample)
+          : createStandardPracticalComponents(compPrefix, isSample),
     };
   }
 
