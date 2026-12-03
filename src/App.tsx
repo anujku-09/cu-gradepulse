@@ -836,6 +836,7 @@ export const App: React.FC = () => {
           onOpenCutoffModal={() => setIsCutoffModalOpen(true)}
           onUpdateExternal={handleUpdateExternal}
           onUpdateDirectGrade={handleUpdateDirectGrade}
+          onLockGrade={handleLockGrade}
           onUpdateDirectInternal={handleUpdateDirectInternal}
           onUpdateComponentMarks={handleUpdateComponentMarks}
           onToggleCourseExcluded={handleToggleCourseExcluded}
