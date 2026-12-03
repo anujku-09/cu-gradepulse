@@ -56,7 +56,7 @@ export const WizardHeader: React.FC<WizardHeaderProps> = ({
       : 'text-slate-400';
 
   return (
-    <div className="w-full max-w-4xl mx-auto flex flex-col gap-1.5 sm:gap-2 flex-shrink-0 sticky top-0 sm:static z-20 bg-obsidian-950/95 sm:bg-transparent backdrop-blur-md sm:backdrop-blur-none pb-1.5 sm:pb-0">
+    <div className="w-full max-w-4xl mx-auto flex flex-col gap-1.5 sm:gap-2 flex-shrink-0 sticky top-0 sm:static z-20 bg-obsidian-950/95 sm:bg-transparent backdrop-blur-md sm:backdrop-blur-none pt-2 pb-1.5 sm:p-0">
       {/* Mobile Header (< 640px) */}
       <div className="sm:hidden flex flex-col gap-1.5 w-full bg-obsidian-900/95 px-3 py-2 rounded-2xl border border-white/10 shadow-lg">
         <div className="flex items-center justify-between gap-2">

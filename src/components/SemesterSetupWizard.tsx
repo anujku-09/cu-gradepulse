@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import {
@@ -100,6 +100,7 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
   onComplete,
 }) => {
   const semMeta = SEMESTER_METADATA[currentSemester];
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [currentStep, setCurrentStep] = useState(0);
   const [direction, setDirection] = useState(1);
   const [showSingleSubjectModal, setShowSingleSubjectModal] = useState(false);
@@ -133,7 +134,18 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
     setDirection(targetStep >= currentStep ? 1 : -1);
     setCurrentStep(targetStep);
     setShowSingleSubjectModal(false);
+    scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'auto' });
   };
+
+  // Always reset scroll to top when switching subjects, gate, or reopening wizard
+  useEffect(() => {
+    if (!isOpen) return;
+    scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+    const rafId = requestAnimationFrame(() => {
+      scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, [isOpen, currentStep, hasPickedSemester]);
 
   // Keyboard navigation
   useEffect(() => {
@@ -199,7 +211,10 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
   };
 
   return (
-    <div className="fixed top-14 sm:top-16 inset-x-0 bottom-0 z-40 overflow-y-auto overflow-x-hidden bg-obsidian-950/95 backdrop-blur-xl flex flex-col p-2 sm:px-5 sm:py-3 animate-fadeIn select-none">
+    <div
+      ref={scrollContainerRef}
+      className="fixed top-14 sm:top-16 inset-x-0 bottom-0 z-40 overflow-y-auto overflow-x-hidden bg-obsidian-950/95 backdrop-blur-xl flex flex-col px-2 pb-2 pt-0 sm:px-5 sm:py-3 animate-fadeIn select-none"
+    >
       <WizardHeader
         currentStep={currentStep}
         celebrationStep={celebrationStep}
@@ -222,7 +237,11 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
 
       {/* Animated Card Stack */}
       <div className="w-full max-w-4xl mx-auto flex-1 flex flex-col justify-start sm:justify-center py-1 sm:py-2">
-        <AnimatePresence mode="wait" custom={direction}>
+        <AnimatePresence
+          mode="wait"
+          custom={direction}
+          onExitComplete={() => scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'auto' })}
+        >
           {currentStep === 0 && isSemEntryGate && (
             <WizardSemesterGate direction={direction} onSelectSemester={onSelectSemester} />
           )}
@@ -299,9 +318,9 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
         </AnimatePresence>
       </div>
 
-      <div className="w-full max-w-2xl mx-auto flex items-center justify-between text-[11px] font-mono text-slate-500 px-2 py-1">
-        <span className="hidden sm:inline">Use ← and → arrow keys to navigate cards</span>
-        <span>Chandigarh University • CSE Batch Academic Simulator</span>
+      <div className="hidden sm:flex w-full max-w-2xl mx-auto items-center justify-between text-[11px] font-mono text-slate-500 px-2 py-1">
+        <span>Use ← and → arrow keys to navigate cards</span>
+        <span>Chandigarh University • CSE Academic Simulator</span>
       </div>
 
       <div className="-mx-2 sm:-mx-5 -mb-2 sm:-mb-3 mt-3">
