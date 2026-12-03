@@ -122,22 +122,25 @@ export const WizardSubjectHub: React.FC<WizardSubjectHubProps> = ({
             </span>
 
             {onSelectBatch && (
-              <div className="inline-flex items-center flex-wrap gap-1 p-0.5 rounded-xl bg-obsidian-950 border border-white/10 self-start sm:self-auto">
+              <div className="inline-flex items-center gap-1 p-0.5 rounded-xl bg-obsidian-950 border border-white/10 overflow-x-auto whitespace-nowrap flex-nowrap">
                 {getActiveBatches().map((b) => {
                   const active = batchYear === b;
+              
                   return (
                     <button
                       key={b}
                       type="button"
                       onClick={() => onSelectBatch(b)}
-                      className={`min-h-[36px] sm:min-h-[30px] px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold transition-all touch-manipulation flex items-center gap-1 ${
+                      className={`h-8 sm:h-[30px] px-2 flex-shrink-0 rounded-lg text-[11px] font-mono font-bold transition-all touch-manipulation flex items-center gap-1 ${
                         active
                           ? 'bg-gradient-to-r from-cyan-500/25 to-indigo-500/25 text-cyan-300 border border-cyan-500/50 shadow-[0_0_10px_rgba(6,182,212,0.2)]'
                           : 'text-slate-400 hover:text-slate-200 border border-transparent'
                       }`}
                     >
-                      <span>&apos;{b}</span>
-                      <span className="text-[9px] opacity-75 font-normal">({getBatchLabel(b)})</span>
+                      <span>'{b}</span>
+                      <span className="hidden sm:inline text-[9px] opacity-75 font-normal">
+                        ({getBatchLabel(b)})
+                      </span>
                     </button>
                   );
                 })}
