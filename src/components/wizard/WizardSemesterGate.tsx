@@ -28,24 +28,24 @@ export const WizardSemesterGate: React.FC<WizardSemesterGateProps> = ({
       initial="enter"
       animate="center"
       exit="exit"
-      className="glass-card rounded-2xl p-3 sm:p-6 border border-white/15 shadow-2xl relative overflow-hidden"
+      className="glass-card rounded-2xl p-2.5 sm:p-5 border border-white/15 shadow-2xl relative overflow-hidden"
     >
       <div className="absolute top-0 right-0 w-72 h-72 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
 
-      <div className="text-center space-y-1 sm:space-y-1.5 mb-3 sm:mb-5">
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-[11px] sm:text-xs font-mono font-semibold bg-cyan-950/80 text-cyan-300 border border-cyan-800/60 whitespace-nowrap">
-          <GraduationCap className="w-3.5 h-3.5 flex-shrink-0" />
+      <div className="text-center space-y-1 mb-2.5 sm:mb-4">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-mono font-semibold bg-cyan-950/80 text-cyan-300 border border-cyan-800/60 whitespace-nowrap">
+          <GraduationCap className="w-3 h-3 sm:w-3.5 sm:h-3.5 flex-shrink-0" />
           <span>CU BE CSE • Semesters 1–8</span>
         </span>
-        <h2 className="text-lg sm:text-2xl font-extrabold text-white tracking-tight">
+        <h2 className="text-base sm:text-2xl font-extrabold text-white tracking-tight">
           Which Semester Are You In?
         </h2>
-        <p className="text-[11px] sm:text-sm text-slate-400 max-w-lg mx-auto leading-snug">
-          Pick your Batch Year or Semester to load subjects &amp; cutoffs.
+        <p className="text-[11px] sm:text-xs text-slate-400 max-w-lg mx-auto leading-snug">
+          Pick your Batch Year or Semester to load exact subjects &amp; cutoffs.
         </p>
       </div>
 
-      <div className="grid grid-cols-5 gap-1 sm:flex sm:items-center sm:justify-center sm:flex-wrap sm:gap-1.5 mb-3 sm:mb-4">
+      <div className="grid grid-cols-5 gap-1 sm:flex sm:items-center sm:justify-center sm:flex-wrap sm:gap-1.5 mb-2.5 sm:mb-3.5">
         <button
           type="button"
           onClick={() => setYearFilterBatch('all')}
@@ -92,7 +92,7 @@ export const WizardSemesterGate: React.FC<WizardSemesterGateProps> = ({
                   setYearFilterBatch('all');
                   onSelectSemester?.(s);
                 }}
-                className="group p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl bg-obsidian-900/90 hover:bg-obsidian-850 border border-white/10 hover:border-cyan-400/60 text-left transition-all flex flex-col justify-between gap-1.5 sm:gap-2 min-h-[84px] sm:min-h-[104px] active:scale-[0.98] touch-manipulation shadow-sm hover:shadow-[0_0_20px_rgba(6,182,212,0.18)]"
+                className="group p-2 sm:p-3 rounded-xl sm:rounded-2xl bg-obsidian-900/90 hover:bg-obsidian-850 border border-white/10 hover:border-cyan-400/60 text-left transition-all flex flex-col justify-between gap-1 sm:gap-1.5 min-h-[72px] sm:min-h-[92px] active:scale-[0.98] touch-manipulation shadow-sm hover:shadow-[0_0_20px_rgba(6,182,212,0.18)]"
               >
                 <div className="flex items-center justify-between gap-1 min-w-0">
                   <span className="text-xs sm:text-base font-extrabold text-white group-hover:text-cyan-300 transition-colors whitespace-nowrap">

@@ -143,7 +143,7 @@ export const WizardSubjectCard: React.FC<WizardSubjectCardProps> = ({
       initial="enter"
       animate="center"
       exit="exit"
-      className={`glass-card rounded-2xl p-3.5 sm:p-5 border shadow-2xl relative overflow-hidden ${
+      className={`glass-card rounded-2xl p-2.5 sm:p-4 border shadow-2xl relative overflow-hidden ${
         course.isExcluded
           ? 'border-white/10 opacity-85'
           : result.isBacklog
@@ -844,43 +844,41 @@ export const WizardSubjectCard: React.FC<WizardSubjectCardProps> = ({
       )}
 
       {/* Footer Navigation */}
-      <div className="pt-3 border-t border-white/10 space-y-2 sm:space-y-0">
-        <div className="sm:hidden space-y-2">
-          <div className="flex items-center gap-2">
+      <div className="pt-2 border-t border-white/10 space-y-1.5 sm:space-y-0">
+        <div className="sm:hidden space-y-1.5">
+          <div className="grid grid-cols-3 gap-1.5">
             <button
               type="button"
               onClick={() => onJumpToStep(0)}
-              className="flex-1 py-3 rounded-xl bg-obsidian-850 hover:bg-obsidian-800 text-slate-200 text-xs font-bold border border-white/10 transition-colors flex items-center justify-center gap-1.5 active:scale-95 touch-manipulation"
+              className="py-2 rounded-xl bg-obsidian-850 hover:bg-obsidian-800 text-slate-200 text-[11px] font-bold border border-white/10 flex items-center justify-center gap-1 active:scale-95 touch-manipulation"
             >
-              <ChevronLeft className="w-4 h-4" />
-              <span>Pick Another</span>
+              <ChevronLeft className="w-3.5 h-3.5" />
+              <span>Subjects</span>
             </button>
-            <button
-              type="button"
-              onClick={onEnterMissionControl}
-              className="flex-[1.5] py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white text-xs font-extrabold shadow-[0_0_15px_rgba(6,182,212,0.3)] transition-all flex items-center justify-center gap-1.5 active:scale-95 touch-manipulation"
-            >
-              <span>Go to Dashboard</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-          <div className="flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={onOpenSubjectReport}
-              className="flex-1 py-2 rounded-xl bg-cyan-950/60 text-cyan-300 text-[11px] font-semibold border border-cyan-500/30 flex items-center justify-center gap-1 active:scale-95"
+              className="py-2 rounded-xl bg-cyan-950/60 text-cyan-300 text-[11px] font-semibold border border-cyan-500/30 flex items-center justify-center gap-1 active:scale-95"
             >
               <Sparkles className="w-3 h-3 text-cyan-400" />
-              <span>Subject Report</span>
+              <span>Report</span>
             </button>
             <button
               type="button"
               onClick={() => onJumpToStep(celebrationStep)}
-              className="flex-1 py-2 rounded-xl bg-obsidian-850 text-slate-300 text-[11px] font-semibold border border-white/10 flex items-center justify-center active:scale-95"
+              className="py-2 rounded-xl bg-obsidian-850 text-slate-300 text-[11px] font-semibold border border-white/10 flex items-center justify-center active:scale-95"
             >
-              <span>Summary Deck</span>
+              <span>Summary</span>
             </button>
           </div>
+          <button
+            type="button"
+            onClick={onEnterMissionControl}
+            className="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white text-xs font-extrabold shadow-[0_0_15px_rgba(6,182,212,0.3)] flex items-center justify-center gap-1.5 active:scale-95 touch-manipulation"
+          >
+            <span>Go to Dashboard</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
         </div>
 
         <div className="hidden sm:flex items-center justify-between gap-2">
@@ -904,8 +902,15 @@ export const WizardSubjectCard: React.FC<WizardSubjectCardProps> = ({
             </button>
             <button
               type="button"
+              onClick={() => onJumpToStep(celebrationStep)}
+              className="px-3 py-2 rounded-xl bg-obsidian-850 hover:bg-obsidian-800 text-slate-300 text-xs font-semibold border border-white/10 transition-all active:scale-95"
+            >
+              <span>Summary</span>
+            </button>
+            <button
+              type="button"
               onClick={onEnterMissionControl}
-              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white text-xs font-bold shadow-[0_0_15px_rgba(6,182,212,0.3)] transition-all flex items-center gap-1.5 active:scale-95"
+              className="px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white text-xs font-bold shadow-[0_0_15px_rgba(6,182,212,0.3)] transition-all flex items-center gap-1.5 active:scale-95"
             >
               <span>Go to Dashboard</span>
               <ArrowRight className="w-4 h-4" />

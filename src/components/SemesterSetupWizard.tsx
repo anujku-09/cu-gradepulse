@@ -323,7 +323,7 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
         <span>Chandigarh University • CSE Academic Simulator</span>
       </div>
 
-      <div className="-mx-2 sm:-mx-5 -mb-2 sm:-mb-3 mt-3">
+      <div className="-mx-2 sm:-mx-5 -mb-2 sm:-mb-3 mt-1">
         <CreatorFooter
           globalHearts={globalHearts}
           onOpenFeedback={onOpenFeedback}
