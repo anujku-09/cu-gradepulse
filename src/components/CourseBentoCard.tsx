@@ -636,7 +636,7 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
           onClick={() => onInspect(course.id)}
           className="w-full min-h-[38px] sm:min-h-[40px] py-2 px-3 rounded-xl bg-obsidian-850 hover:bg-obsidian-800 active:scale-[0.99] text-slate-300 hover:text-white border border-white/10 text-xs font-medium flex items-center justify-center gap-1.5 transition-all shadow-sm"
         >
-          <span>{isDetailedView ? 'Deep Grade Unlocker & Cutoff Inspector' : 'Details & Cutoffs'}</span>
+          <span>{course.customCutoffs ? 'Details • Custom Cutoffs' : 'Details • Snap & Cutoffs'}</span>
           <ChevronRight className="w-3.5 h-3.5 text-cyan-400" />
         </button>
       </div>

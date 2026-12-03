@@ -18,7 +18,6 @@ import {
   CalendarCheck,
   RotateCcw,
   Zap,
-  Info,
   ShieldCheck,
   AlertTriangle,
   Eye,
@@ -34,12 +33,14 @@ import {
   Plus
 } from 'lucide-react';
 import { BatchYear, Course, CourseResult, GradeLevel, CurveMode, GradeCutoffs, CohortTrackId, CourseType, SemesterId } from '../types';
-import { GRADE_COLORS, GRADE_POINTS } from '../utils/gradeCalculations';
+import { CURVE_PRESETS, GRADE_COLORS, GRADE_POINTS, determineGrade } from '../utils/gradeCalculations';
 import { COHORT_TRACKS_INFO } from '../data/courses';
 import { SEMESTER_METADATA, getActiveBatches, getDefaultBatchForSemester, stripBatchPrefix } from '../data/cseCatalog';
 import { CourseRegexPasteBox } from './CourseRegexPasteBox';
 import { MicroTooltip } from './MicroTooltip';
 import { CreatorFooter } from './CreatorFooter';
+import { GradeTargetSnapper } from './GradeTargetSnapper';
+import { CourseCutoffStudio } from './CourseCutoffStudio';
 
 interface SemesterSetupWizardProps {
   isOpen: boolean;
@@ -1412,7 +1413,9 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                         >
                           <span className="flex items-center gap-1 truncate">
                             <Sparkles className="w-3 h-3 text-cyan-400 flex-shrink-0" />
-                            <span className="truncate">Grade Snapper</span>
+                            <span className="truncate">
+                              Snapper (Max {determineGrade(Math.min(100, activeResult.weightedInternalScore + activeResult.maxExternalWeightage), activeResult.gradeCutoffs)})
+                            </span>
                           </span>
                           <span className="text-[10px] text-cyan-400 flex-shrink-0">
                             {showGradeUnlocker ? '▲' : '▼'}
@@ -1430,7 +1433,9 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                         >
                           <span className="flex items-center gap-1 truncate">
                             <Sliders className="w-3 h-3 text-indigo-400 flex-shrink-0" />
-                            <span className="truncate">Cutoffs ({curveMode})</span>
+                            <span className="truncate">
+                              Cutoffs ({activeCourse.customCutoffs ? 'Custom' : curveMode})
+                            </span>
                           </span>
                           <span className="text-[10px] text-indigo-400 flex-shrink-0">
                             {showCutoffInspector ? '▲' : '▼'}
@@ -1444,14 +1449,14 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
               </div>
 
               {/* ============================================================ */}
-              {/* ON-DEMAND FULL-WIDTH DRAWERS (ONLY WHEN USER CLICKS TO SHOW) */}
+              {/* ON-DEMAND FULL-WIDTH DRAWERS (SHARED SNAPPER & CUTOFF STUDIO)*/}
               {/* ============================================================ */}
               {activeCourse.type !== 'DirectGrade' && activeCourse.externalRawMax > 0 && showGradeUnlocker && (
                 <div className="mb-2.5 p-3 rounded-xl bg-obsidian-900/90 border border-cyan-500/25 space-y-2 animate-fadeIn">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-bold text-slate-200 flex items-center gap-1.5">
                       <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-                      <span>Deep Grade Unlocker &amp; Target Snapper</span>
+                      <span>Grade Target Snapper</span>
                     </span>
                     <button
                       type="button"
@@ -1462,127 +1467,43 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                     </button>
                   </div>
 
-                  {/* Swipeable Snap Strip on Mobile, 7-Grid on Desktop */}
-                  <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1.5 pt-1 -mx-1 px-1 sm:grid sm:grid-cols-7 sm:gap-1.5 sm:overflow-visible sm:pb-0 sm:pt-0 sm:mx-0 sm:px-0">
-                    {activeResult.targetRequirements.map((req) => {
-                      const isCurrentGrade = activeResult.predictedGrade === req.grade;
-                      const gTheme = GRADE_COLORS[req.grade] || GRADE_COLORS['C'];
-                      const cutoff = activeResult.gradeCutoffs[req.grade];
-
-                      return (
-                        <button
-                          key={req.grade}
-                          type="button"
-                          disabled={!req.possible && !req.alreadyAchieved}
-                          onClick={() => {
-                            if (req.alreadyAchieved) {
-                              onUpdateExternal(activeCourse.id, 0);
-                              setSnapFeedback(`Grade ${req.grade} already secured with internals! External set to 0.`);
-                            } else if (req.possible) {
-                              onUpdateExternal(activeCourse.id, req.requiredExternalRaw);
-                              setSnapFeedback(`Snapped to Grade ${req.grade} target (${req.requiredExternalRaw}/${activeCourse.externalRawMax} marks)`);
-                            }
-                            setTimeout(() => setSnapFeedback(null), 2500);
-                          }}
-                          className={`p-2 rounded-xl border text-center transition-all flex flex-col items-center justify-between min-h-[70px] w-[76px] xs:w-[82px] sm:w-auto flex-shrink-0 relative cursor-pointer active:scale-95 touch-manipulation ${
-                            isCurrentGrade
-                              ? `${gTheme.bg} ${gTheme.border} ring-2 ring-cyan-400 scale-[1.02] shadow-[0_0_15px_rgba(6,182,212,0.3)]`
-                              : req.alreadyAchieved
-                              ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300 hover:border-emerald-400'
-                              : req.possible
-                              ? 'bg-obsidian-950/90 border-white/10 hover:border-cyan-500/50 text-slate-200 hover:bg-obsidian-850'
-                              : 'bg-obsidian-950/60 border-white/5 text-slate-600 opacity-40 cursor-not-allowed'
-                          }`}
-                        >
-                          {isCurrentGrade && (
-                            <span className="absolute -top-1.5 -right-1 px-1 py-0.2 rounded bg-cyan-500 text-obsidian-950 font-bold text-[8px] uppercase tracking-wider shadow">
-                              Current
-                            </span>
-                          )}
-
-                          <div className="flex items-center gap-1">
-                            <span className={`text-sm font-extrabold font-mono ${isCurrentGrade ? gTheme.text : 'text-white'}`}>
-                              {req.grade}
-                            </span>
-                            <span className="text-[9px] font-mono text-slate-400">
-                              [{GRADE_POINTS[req.grade]}]
-                            </span>
-                          </div>
-
-                          <div className="text-[10px] font-mono text-slate-400">
-                            ≥{cutoff}
-                          </div>
-
-                          <div className="mt-1 w-full">
-                            {req.alreadyAchieved ? (
-                              <span className="text-[9px] font-mono font-bold text-emerald-400 flex items-center justify-center gap-0.5">
-                                <Check className="w-2.5 h-2.5" /> Secured
-                              </span>
-                            ) : req.possible ? (
-                              <div className="text-[10px] font-mono font-bold text-cyan-300 bg-cyan-950/60 py-0.5 rounded border border-cyan-800/40">
-                                {req.requiredExternalRaw}/{activeCourse.externalRawMax}
-                              </div>
-                            ) : (
-                              <span className="text-[9px] font-mono text-rose-400/80">
-                                Impossible
-                              </span>
-                            )}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <GradeTargetSnapper
+                    course={activeCourse}
+                    result={activeResult}
+                    onUpdateExternal={onUpdateExternal}
+                    onSnapFeedback={(msg) => {
+                      setSnapFeedback(msg);
+                      setTimeout(() => setSnapFeedback(null), 2500);
+                    }}
+                    compact
+                  />
                 </div>
               )}
 
               {activeCourse.type !== 'DirectGrade' && activeCourse.externalRawMax > 0 && showCutoffInspector && (
-                <div className="mb-2.5 p-3 rounded-xl bg-obsidian-900/95 border border-indigo-500/25 space-y-2.5 animate-fadeIn">
+                <div className="mb-2.5 p-3 rounded-xl bg-obsidian-900/95 border border-indigo-500/25 space-y-2 animate-fadeIn">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-300 font-medium">
-                      Relative Curve Mode for {activeCourse.code}:
+                    <span className="font-bold text-slate-200 flex items-center gap-1.5">
+                      <Sliders className="w-3.5 h-3.5 text-indigo-400" />
+                      <span>Cutoff Studio ({activeCourse.code})</span>
                     </span>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-cyan-300 uppercase font-bold text-[11px]">
-                        {curveMode} ({activeResult.gradeCutoffs['A+']}+ for A+)
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setShowCutoffInspector(false)}
-                        className="text-[11px] font-mono text-indigo-400 hover:text-indigo-300"
-                      >
-                        Hide ▲
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowCutoffInspector(false)}
+                      className="text-[11px] font-mono text-indigo-400 hover:text-indigo-300"
+                    >
+                      Hide ▲
+                    </button>
                   </div>
 
-                  {/* Cutoff Reference Pills */}
-                  <div className="grid grid-cols-4 sm:grid-cols-7 gap-1 text-[10px] sm:text-[11px] font-mono">
-                    {(['A+', 'A', 'B+', 'B', 'C+', 'C', 'D'] as GradeLevel[]).map(g => (
-                      <div key={g} className="p-1.5 rounded-lg bg-obsidian-850 border border-white/5 text-center">
-                        <div className="font-bold text-slate-200">{g}</div>
-                        <div className="text-[10px] text-cyan-400">≥{activeResult.gradeCutoffs[g]}</div>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Next Grade Distance Hint */}
-                  <div className="p-2.5 rounded-lg bg-cyan-950/40 border border-cyan-800/40 text-xs text-slate-300 flex items-start gap-2">
-                    <Info className="w-4 h-4 text-cyan-400 flex-shrink-0 mt-0.5" />
-                    <div>
-                      <p className="leading-relaxed">
-                        Your projected score is <strong className="text-cyan-300 font-mono">{activeResult.totalWeightedScore.toFixed(1)}/100</strong>.
-                        {activeResult.targetRequirements.find(t => !t.alreadyAchieved && t.possible && t.grade !== 'D') ? (
-                          <>
-                            {' '}To reach <strong className="text-white">Grade {activeResult.targetRequirements.find(t => !t.alreadyAchieved && t.possible && t.grade !== 'D')?.grade}</strong>, you need external marks of at least <strong className="text-cyan-300 font-mono">{activeResult.targetRequirements.find(t => !t.alreadyAchieved && t.possible && t.grade !== 'D')?.requiredExternalRaw}/{activeCourse.externalRawMax}</strong>.
-                          </>
-                        ) : activeResult.totalWeightedScore >= activeResult.gradeCutoffs['A+'] ? (
-                          <span className="text-emerald-300 font-semibold"> You are in the top-percentile A+ band!</span>
-                        ) : (
-                          <span className="text-slate-400"> Enter internal marks to compute target external marks.</span>
-                        )}
-                      </p>
-                    </div>
-                  </div>
+                  <CourseCutoffStudio
+                    course={activeCourse}
+                    result={activeResult}
+                    globalCutoffs={globalCutoffs || CURVE_PRESETS.standard}
+                    curveMode={curveMode}
+                    onSaveCustomCutoffs={onSaveCustomCutoffs || (() => {})}
+                    compact
+                  />
                 </div>
               )}
 
