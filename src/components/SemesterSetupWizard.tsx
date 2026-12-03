@@ -4,9 +4,8 @@ import confetti from 'canvas-confetti';
 import { 
   CheckCircle, 
   Sparkles, 
-  ChevronRight, 
   ChevronLeft, 
-  X, 
+  X,  
   Award, 
   GraduationCap, 
   SlidersHorizontal, 
@@ -197,7 +196,6 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
       } else if (e.key === 'ArrowRight' && currentStep < celebrationStep) {
         setDirection(1);
         setCurrentStep(prev => prev + 1);
-        setShowDetailedComponents(false);
         setShowRegexBox(false);
         setShowGradeUnlocker(false);
         setShowCutoffInspector(false);
@@ -206,7 +204,6 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
       } else if (e.key === 'ArrowLeft' && currentStep > 0) {
         setDirection(-1);
         setCurrentStep(prev => prev - 1);
-        setShowDetailedComponents(false);
         setShowRegexBox(false);
         setShowGradeUnlocker(false);
         setShowCutoffInspector(false);
@@ -270,32 +267,6 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
     setTimeout(() => {
       document.getElementById('course-matrix')?.scrollIntoView({ behavior: 'smooth' });
     }, 150);
-  };
-
-  const handleNext = () => {
-    if (currentStep < celebrationStep) {
-      setDirection(1);
-      setCurrentStep(prev => prev + 1);
-      setShowRegexBox(false);
-      setShowGradeUnlocker(false);
-      setShowCutoffInspector(false);
-      setShowSingleSubjectModal(false);
-      setSnapFeedback(null);
-    } else {
-      handleEnterMissionControl();
-    }
-  };
-
-  const handleBack = () => {
-    if (currentStep > 0) {
-      setDirection(-1);
-      setCurrentStep(prev => prev - 1);
-      setShowRegexBox(false);
-      setShowGradeUnlocker(false);
-      setShowCutoffInspector(false);
-      setShowSingleSubjectModal(false);
-      setSnapFeedback(null);
-    }
   };
 
   const handleJumpToStep = (stepIdx: number) => {
@@ -383,7 +354,7 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                 className="bg-obsidian-850 text-xs font-bold text-white rounded-lg px-2 py-1 border border-white/10 focus:border-cyan-400 focus:outline-none cursor-pointer min-w-0 flex-1 max-w-[210px] min-[390px]:max-w-[250px] truncate"
                 title="Jump directly to any subject"
               >
-                <option value={0}>⚙️ Step 0: Track Setup</option>
+                <option value={0}>🏠 Subject Hub (All Subjects)</option>
                 {orderedCourses.map((c, idx) => {
                   const stepNum = idx + 1;
                   const res = results[c.id];
@@ -433,7 +404,7 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
           {/* Step Helper Status */}
           <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 px-0.5">
             <span className="text-cyan-300 font-bold">
-              {currentStep === 0 ? 'Step 0: Track Setup' : currentStep === celebrationStep ? 'Flight Plan' : `Subject ${currentStep} of ${totalCourseSteps}`}
+              {currentStep === 0 ? 'Subject Hub' : currentStep === celebrationStep ? 'Summary' : `Subject ${currentStep} of ${totalCourseSteps}`}
             </span>
             <span className="text-slate-400 truncate max-w-[160px] text-right">
               {currentStep === 0 ? currentTrack.name : currentStep === celebrationStep ? 'Ready' : activeCourse?.name}
@@ -458,7 +429,7 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                 className="bg-obsidian-850 text-xs sm:text-sm font-bold text-white rounded-lg px-2 py-1 border border-white/10 focus:border-cyan-400 focus:outline-none cursor-pointer max-w-[140px] xs:max-w-[200px] sm:max-w-[280px] truncate"
                 title="Jump directly to any subject"
               >
-                <option value={0}>⚙️ Step 0: Cohort Track</option>
+                <option value={0}>🏠 Subject Hub (All Subjects)</option>
                 {orderedCourses.map((c, idx) => {
                   const stepNum = idx + 1;
                   const res = results[c.id];
@@ -539,10 +510,10 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
             const isCurrent = i === currentStep;
             const course = i >= 1 && i <= totalCourseSteps ? orderedCourses[i - 1] : null;
             const res = course ? results[course.id] : null;
-            const label = i === 0 
-              ? 'Track' 
-              : i === celebrationStep 
-              ? 'Done' 
+            const label = i === 0
+              ? 'All Subjects'
+              : i === celebrationStep
+              ? 'Summary'
               : course?.code.startsWith('PE-')
               ? course.code
               : (course?.code.split('-')[1] || course?.code.slice(0, 6));
@@ -599,12 +570,10 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                   BE CSE • Batch &apos;{batchYear} • Semester {semMeta.roman}
                 </span>
                 <h2 className="text-lg sm:text-2xl font-extrabold text-white tracking-tight">
-                  {currentSemester === 5 ? 'Configure Your 5th Sem Setup' : `Configure Semester ${semMeta.roman} Setup`}
+                  {semMeta.title} Quick Subject Hub
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-400 max-w-lg mx-auto">
-                  {currentSemester === 5
-                    ? 'Select your batch, semester, or elective cohort track to auto-populate your subjects and evaluation schemes.'
-                    : `Loaded ${courses.length} ${semMeta.title} subjects (${semMeta.subtitle}). Swap cross-class subjects anytime.`}
+                  Tap any subject to enter marks, or go straight to Dashboard.
                 </p>
               </div>
 
@@ -670,20 +639,20 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                 </div>
               )}
 
-              {/* CHOOSE YOUR COHORT / SPECIALIZATION SECTION (Sem 5) OR CURRICULUM SUMMARY (Sem 1–4, 6–8) */}
-              {currentSemester === 5 ? (
-                <div className="space-y-2.5 mb-6 text-left">
+              {/* ELECTIVE COHORT TRACK (Sem 5 Only) */}
+              {currentSemester === 5 && (
+                <div className="space-y-2.5 mb-4 text-left">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-                      <span>Select Your Elective Cohort Track:</span>
-                      <MicroTooltip content="Elective Cohort Track: Select your section's specialization (e.g. Set F Core, Set B Apple, Set D AI/ML, Set C IoT, Set E Industry). Your core marks are preserved when switching." />
+                      <span>Elective Track:</span>
+                      <MicroTooltip content="Select your Sem 5 section's specialization track. Core marks are preserved when switching." />
                     </span>
                     <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-800/60 font-semibold">
-                      Elective Sets
+                      9 Tracks
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {COHORT_TRACKS_INFO.map(track => {
                       const isSelected = track.id === currentTrackId;
                       return (
@@ -691,18 +660,18 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                           key={track.id}
                           type="button"
                           onClick={() => onSelectTrack(track.id)}
-                          className={`p-2.5 sm:p-3 rounded-xl border text-left transition-all flex items-center gap-2.5 active:scale-95 touch-manipulation ${
+                          className={`p-2 sm:p-2.5 rounded-xl border text-left transition-all flex items-center gap-2 active:scale-95 touch-manipulation ${
                             isSelected
                               ? 'bg-gradient-to-r from-cyan-950/80 to-indigo-950/80 border-cyan-500 text-white shadow-[0_0_15px_rgba(6,182,212,0.25)] ring-1 ring-cyan-500/50'
                               : 'bg-obsidian-900/80 hover:bg-obsidian-850 border-white/10 text-slate-300'
                           }`}
                         >
-                          <span className="text-lg sm:text-xl flex-shrink-0">{track.icon}</span>
+                          <span className="text-base sm:text-lg flex-shrink-0">{track.icon}</span>
                           <div className="min-w-0 flex-1">
                             <span className={`text-[11px] sm:text-xs font-bold block leading-tight truncate ${isSelected ? 'text-cyan-300' : 'text-slate-200'}`}>
                               {track.name}
                             </span>
-                            <span className="text-[9px] sm:text-[10px] text-slate-400 block truncate font-mono mt-0.5">
+                            <span className="text-[9px] text-slate-400 block truncate font-mono mt-0.5">
                               {track.badge}
                             </span>
                           </div>
@@ -710,41 +679,55 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                       );
                     })}
                   </div>
+                </div>
+              )}
 
-                  <div className="p-2.5 sm:p-3 rounded-xl bg-obsidian-850/80 border border-white/10 text-[11px] text-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div className="flex items-start gap-1.5 min-w-0 flex-1">
-                      <span className="text-cyan-400 font-mono font-semibold flex-shrink-0">
-                        Electives:
+              {/* CLICKABLE SUBJECT SELECTOR HUB (All Semesters 1–8) */}
+              <div className="mb-5 p-3 sm:p-3.5 rounded-xl bg-obsidian-850/80 border border-cyan-500/25 text-left space-y-2.5">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span className="text-xs font-bold text-cyan-300">
+                    {currentSemester === 5 ? `${currentTrack.name} Subjects` : `${semMeta.title}: ${semMeta.subtitle}`}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {liveSgpa > 0 && (
+                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-cyan-950/80 text-cyan-300 border border-cyan-500/40">
+                        SGPA {liveSgpa.toFixed(2)}
                       </span>
-                      <span className="text-slate-200 font-medium min-w-0 flex-1 whitespace-normal break-words leading-relaxed">
-                        {currentTrack.electiveHighlight}
-                      </span>
-                    </div>
-                    <span className="text-[10px] text-emerald-400 font-medium flex-shrink-0 whitespace-nowrap">
-                      ✓ Core Marks Preserved
+                    )}
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-950/70 text-emerald-300 border border-emerald-500/30">
+                      {orderedCourses.length} Subjects • {orderedCourses.filter(c => !c.isExcluded).reduce((s, c) => s + c.credits, 0).toFixed(1)} Cr
                     </span>
                   </div>
                 </div>
-              ) : (
-                <div className="mb-6 p-3.5 rounded-xl bg-obsidian-850/80 border border-cyan-500/25 text-left space-y-2.5">
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <span className="text-xs font-bold text-cyan-300">
-                      {semMeta.title}: {semMeta.subtitle}
-                    </span>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-950/70 text-emerald-300 border border-emerald-500/30">
-                      {courses.length} Subjects • {courses.filter(c => !c.isExcluded).reduce((s, c) => s + c.credits, 0).toFixed(1)} Active Cr
-                    </span>
-                  </div>
 
-                  {/* Subject Codes + Full Names Grid */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                    {courses.map(c => (
+                {/* Interactive Subject Picker Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  {orderedCourses.map((c, idx) => {
+                    const stepNum = idx + 1;
+                    const res = results[c.id];
+                    const hasScore = c.type === 'DirectGrade'
+                      ? !!c.directGrade
+                      : !!res && (res.totalWeightedScore > 0 || (c.directInternalOverride !== undefined && c.directInternalOverride > 0) || c.components.some(comp => comp.rawObtained > 0) || c.externalTargetScore > 0);
+                    const gradeTheme = res ? GRADE_COLORS[res.predictedGrade] : GRADE_COLORS.PENDING;
+
+                    return (
                       <div
                         key={c.id}
-                        className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border transition-colors ${
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => handleJumpToStep(stepNum)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            handleJumpToStep(stepNum);
+                          }
+                        }}
+                        className={`group flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border transition-all cursor-pointer touch-manipulation active:scale-[0.99] ${
                           c.isExcluded
-                            ? 'bg-rose-950/20 border-rose-500/25 opacity-75'
-                            : 'bg-obsidian-900/90 border-white/10'
+                            ? 'bg-rose-950/20 border-rose-500/25 opacity-75 hover:opacity-100'
+                            : hasScore
+                            ? 'bg-cyan-950/25 border-cyan-500/40 hover:border-cyan-400/70'
+                            : 'bg-obsidian-900/90 border-white/10 hover:border-cyan-500/40 hover:bg-obsidian-900'
                         }`}
                       >
                         <div className="min-w-0 flex-1">
@@ -755,6 +738,15 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                             <span className="text-[10px] font-mono text-slate-400">
                               • {c.credits.toFixed(1)} Cr
                             </span>
+                            {hasScore && res ? (
+                              <span className={`text-[9px] font-mono font-bold px-1.5 py-0.2 rounded border ${gradeTheme.bg} ${gradeTheme.text} ${gradeTheme.border}`}>
+                                {res.predictedGrade} ({res.totalWeightedScore.toFixed(0)})
+                              </span>
+                            ) : (
+                              <span className="text-[9px] font-mono text-slate-400 group-hover:text-cyan-300 transition-colors">
+                                Enter →
+                              </span>
+                            )}
                           </div>
                           <p className="text-xs font-semibold text-slate-200 truncate" title={c.name}>
                             {c.name}
@@ -765,8 +757,11 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                           {onOpenSwapSubject && (
                             <button
                               type="button"
-                              onClick={() => onOpenSwapSubject(c)}
-                              title={`Swap ${c.code} with another BE CSE subject`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenSwapSubject(c);
+                              }}
+                              title={`Swap ${c.code}`}
                               aria-label={`Swap ${c.code} ${c.name}`}
                               className="min-w-[30px] min-h-[30px] px-2 rounded-lg bg-white/5 hover:bg-cyan-500/20 text-slate-300 hover:text-cyan-300 border border-white/10 hover:border-cyan-500/40 text-[10px] font-mono font-semibold flex items-center gap-1 transition-all touch-manipulation"
                             >
@@ -777,7 +772,10 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                           {onDeleteCourse && courses.length > 1 && (
                             <button
                               type="button"
-                              onClick={() => onDeleteCourse(c.id)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onDeleteCourse(c.id);
+                              }}
                               title={`Remove ${c.code}`}
                               aria-label={`Remove ${c.code} ${c.name}`}
                               className="min-w-[30px] min-h-[30px] flex items-center justify-center rounded-lg bg-white/5 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 border border-white/10 hover:border-rose-500/40 transition-all touch-manipulation"
@@ -787,38 +785,44 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                           )}
                         </div>
                       </div>
-                    ))}
-                  </div>
-
-                  {/* Direct Add Subject Button (with Adjacent Semester Suggestions) */}
-                  {onOpenAddSubject && (
-                    <button
-                      type="button"
-                      onClick={onOpenAddSubject}
-                      className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-gradient-to-r from-cyan-500/15 to-indigo-500/15 hover:from-cyan-500/25 hover:to-indigo-500/25 text-cyan-200 border border-dashed border-cyan-500/40 hover:border-cyan-400/60 text-xs font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.99] touch-manipulation"
-                    >
-                      <Plus className="w-4 h-4 text-cyan-400" />
-                      <span>Add Subject (with Adjacent Sem Suggestions)</span>
-                    </button>
-                  )}
+                    );
+                  })}
                 </div>
-              )}
 
-              {/* Action Button */}
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-white/10">
+                {/* Direct Add Subject Button (with Adjacent Semester Suggestions) */}
+                {onOpenAddSubject && (
+                  <button
+                    type="button"
+                    onClick={onOpenAddSubject}
+                    className="w-full min-h-[40px] px-3 py-2 rounded-xl bg-gradient-to-r from-cyan-500/15 to-indigo-500/15 hover:from-cyan-500/25 hover:to-indigo-500/25 text-cyan-200 border border-dashed border-cyan-500/40 hover:border-cyan-400/60 text-xs font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.99] touch-manipulation"
+                  >
+                    <Plus className="w-4 h-4 text-cyan-400" />
+                    <span>Add Subject (Adjacent Sem Suggestions)</span>
+                  </button>
+                )}
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 pt-3 border-t border-white/10">
+                {configuredCoursesCount > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => handleJumpToStep(celebrationStep)}
+                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-obsidian-850 hover:bg-obsidian-800 text-cyan-300 hover:text-cyan-200 text-xs font-semibold border border-cyan-500/30 transition-colors order-2 sm:order-1 text-center"
+                  >
+                    View Summary ({configuredCoursesCount} filled)
+                  </button>
+                ) : (
+                  <span className="text-[11px] font-mono text-slate-400 order-2 sm:order-1">
+                    Select any subject above to begin
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={handleSkipToDashboard}
-                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-obsidian-850 hover:bg-obsidian-800 text-slate-300 hover:text-white text-xs font-semibold border border-white/10 transition-colors order-2 sm:order-1 text-center"
+                  className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-bold text-sm shadow-[0_0_20px_rgba(6,182,212,0.3)] flex items-center justify-center gap-2 transition-all order-1 sm:order-2 active:scale-95"
                 >
-                  Skip to Dashboard (Explore Bento Grid)
-                </button>
-                <button
-                  type="button"
-                  onClick={handleNext}
-                  className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-bold text-sm shadow-[0_0_20px_rgba(6,182,212,0.3)] flex items-center justify-center gap-2 transition-all order-1 sm:order-2"
-                >
-                  <span>Start Subject Cards</span>
+                  <span>Go to Dashboard{liveSgpa > 0 ? ` (SGPA ${liveSgpa.toFixed(2)})` : ''}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
@@ -1586,46 +1590,43 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                 </div>
               )}
 
-              {/* CARD FOOTER CONTROLS */}
+              {/* CARD FOOTER CONTROLS: Direct Hub-and-Spoke Actions */}
               <div className="pt-3 border-t border-white/10 space-y-2 sm:space-y-0">
-                {/* Mobile Controls (< 640px): Large, Comfortable Touch Targets */}
+                {/* Mobile Controls (< 640px) */}
                 <div className="sm:hidden space-y-2">
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={handleBack}
-                      className="flex-1 py-3 rounded-xl bg-obsidian-850 hover:bg-obsidian-800 text-slate-300 text-xs font-bold border border-white/10 transition-colors flex items-center justify-center gap-1.5 active:scale-95 touch-manipulation"
+                      onClick={() => handleJumpToStep(0)}
+                      className="flex-1 py-3 rounded-xl bg-obsidian-850 hover:bg-obsidian-800 text-slate-200 text-xs font-bold border border-white/10 transition-colors flex items-center justify-center gap-1.5 active:scale-95 touch-manipulation"
                     >
                       <ChevronLeft className="w-4 h-4" />
-                      <span>Back</span>
+                      <span>Pick Another</span>
                     </button>
                     <button
                       type="button"
-                      onClick={handleNext}
-                      className="flex-[2] py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white text-xs font-extrabold shadow-[0_0_15px_rgba(6,182,212,0.3)] transition-all flex items-center justify-center gap-1.5 active:scale-95 touch-manipulation"
+                      onClick={handleEnterMissionControl}
+                      className="flex-[1.5] py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white text-xs font-extrabold shadow-[0_0_15px_rgba(6,182,212,0.3)] transition-all flex items-center justify-center gap-1.5 active:scale-95 touch-manipulation"
                     >
-                      <span>{currentStep === totalCourseSteps ? 'Finish & Flight Plan' : 'Next Subject'}</span>
-                      <ChevronRight className="w-4 h-4" />
+                      <span>Go to Dashboard</span>
+                      <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex-1 flex items-center gap-0.5">
-                      <button
-                        type="button"
-                        onClick={() => setShowSingleSubjectModal(true)}
-                        className="w-full py-2 rounded-xl bg-cyan-950/60 text-cyan-300 text-[11px] font-semibold border border-cyan-500/30 flex items-center justify-center gap-1 active:scale-95"
-                      >
-                        <Sparkles className="w-3 h-3 text-cyan-400" />
-                        <span>Single Subject Report</span>
-                      </button>
-                      <MicroTooltip content="Single Subject Report: Opens a detailed diagnostic view showing grade cutoffs, score breakdown, and requirement targets for this subject." />
-                    </div>
                     <button
                       type="button"
-                      onClick={handleSkipToDashboard}
-                      className="flex-1 py-2 rounded-xl bg-obsidian-850 text-slate-400 text-[11px] font-semibold border border-white/10 flex items-center justify-center active:scale-95"
+                      onClick={() => setShowSingleSubjectModal(true)}
+                      className="flex-1 py-2 rounded-xl bg-cyan-950/60 text-cyan-300 text-[11px] font-semibold border border-cyan-500/30 flex items-center justify-center gap-1 active:scale-95"
                     >
-                      <span>Skip to Dashboard</span>
+                      <Sparkles className="w-3 h-3 text-cyan-400" />
+                      <span>Subject Report</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleJumpToStep(celebrationStep)}
+                      className="flex-1 py-2 rounded-xl bg-obsidian-850 text-slate-300 text-[11px] font-semibold border border-white/10 flex items-center justify-center active:scale-95"
+                    >
+                      <span>Summary Deck</span>
                     </button>
                   </div>
                 </div>
@@ -1634,42 +1635,29 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                 <div className="hidden sm:flex items-center justify-between gap-2">
                   <button
                     type="button"
-                    onClick={handleBack}
-                    className="px-3 sm:px-4 py-2 rounded-xl bg-obsidian-850 hover:bg-obsidian-800 text-slate-300 text-xs font-semibold border border-white/10 transition-colors flex items-center gap-1.5"
+                    onClick={() => handleJumpToStep(0)}
+                    className="px-3.5 py-2 rounded-xl bg-obsidian-850 hover:bg-obsidian-800 text-slate-200 text-xs font-semibold border border-white/10 transition-colors flex items-center gap-1.5 active:scale-95"
                   >
                     <ChevronLeft className="w-4 h-4" />
-                    <span>Back</span>
+                    <span>Pick Another Subject</span>
                   </button>
 
-                  {/* Center: Single Subject Report button */}
-                  <div className="inline-flex items-center gap-1 order-3 sm:order-2 w-full sm:w-auto justify-center">
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => setShowSingleSubjectModal(true)}
-                      className="px-3 py-2 rounded-xl bg-cyan-950/60 hover:bg-cyan-900/60 text-cyan-300 hover:text-white text-xs font-semibold border border-cyan-500/40 transition-all flex items-center gap-1.5 shadow-[0_0_12px_rgba(6,182,212,0.15)] active:scale-95"
+                      className="px-3 py-2 rounded-xl bg-cyan-950/60 hover:bg-cyan-900/60 text-cyan-300 hover:text-white text-xs font-semibold border border-cyan-500/40 transition-all flex items-center gap-1.5 active:scale-95"
                     >
                       <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-                      <span>Single Subject Report</span>
-                    </button>
-                    <MicroTooltip content="Single Subject Report: Opens a detailed diagnostic view showing grade cutoffs, score breakdown, and requirement targets for this subject." />
-                  </div>
-
-                  <div className="flex items-center gap-2 order-2 sm:order-3 ml-auto sm:ml-0">
-                    <button
-                      type="button"
-                      onClick={handleSkipToDashboard}
-                      className="px-3 py-2 rounded-xl text-xs font-mono text-slate-400 hover:text-slate-200 transition-colors hidden xs:inline-block"
-                      title="Exit wizard and jump straight to the mission control dashboard"
-                    >
-                      Skip to Dashboard
+                      <span>Subject Report</span>
                     </button>
                     <button
                       type="button"
-                      onClick={handleNext}
-                      className="px-4 sm:px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white text-xs font-bold shadow-[0_0_15px_rgba(6,182,212,0.3)] transition-all flex items-center gap-1.5"
+                      onClick={handleEnterMissionControl}
+                      className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white text-xs font-bold shadow-[0_0_15px_rgba(6,182,212,0.3)] transition-all flex items-center gap-1.5 active:scale-95"
                     >
-                      <span>{currentStep === totalCourseSteps ? 'Finish & Flight Plan' : 'Next Subject'}</span>
-                      <ChevronRight className="w-4 h-4" />
+                      <span>Go to Dashboard</span>
+                      <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
@@ -1794,10 +1782,10 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleJumpToStep(1)}
+                  onClick={() => handleJumpToStep(0)}
                   className="w-full sm:w-auto px-4 py-3 rounded-xl bg-obsidian-850 hover:bg-obsidian-800 text-slate-300 hover:text-white text-xs font-semibold border border-white/10 transition-colors"
                 >
-                  Review / Edit Subjects
+                  ← Pick Another Subject
                 </button>
               </div>
 
@@ -2109,18 +2097,16 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
               </button>
 
               <div className="flex items-center gap-2">
-                {currentStep < totalCourseSteps && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowSingleSubjectModal(false);
-                      handleNext();
-                    }}
-                    className="flex-1 min-h-[38px] py-2 px-3 rounded-xl bg-obsidian-850 hover:bg-obsidian-800 text-slate-200 text-xs font-semibold border border-white/10 transition-colors"
-                  >
-                    Simulate Next Subject →
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowSingleSubjectModal(false);
+                    handleJumpToStep(0);
+                  }}
+                  className="flex-1 min-h-[38px] py-2 px-3 rounded-xl bg-obsidian-850 hover:bg-obsidian-800 text-slate-200 text-xs font-semibold border border-white/10 transition-colors"
+                >
+                  ← Pick Another Subject
+                </button>
                 <button
                   type="button"
                   onClick={() => setShowSingleSubjectModal(false)}
