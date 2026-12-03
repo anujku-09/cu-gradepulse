@@ -272,10 +272,10 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
                 title="Regex auto-fill marks from CUIMS copied text for this subject"
               >
                 <ClipboardPaste className="w-3 h-3" />
-                <span>Regex Paste</span>
+                <span>Paste CUIMS</span>
               </button>
               {isDetailedView && (
-                <MicroTooltip content="Regex Paste: Copy your raw internal marks table from the CUIMS portal and click paste. Automatically fills MSTs, Quizzes, Experiments, and Assignments with zero manual typing." />
+                <MicroTooltip content="Paste CUIMS: Copy your subject marks table from CUIMS to auto-fill components." />
               )}
             </div>
           )}
@@ -322,7 +322,7 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
                 <div className="min-w-0">
                   <span className="text-xs font-semibold text-slate-200 flex items-center gap-1.5 whitespace-nowrap">
                     <Edit3 className="w-3.5 h-3.5 text-cyan-400 flex-shrink-0" />
-                    <span>{course.directInternalOverride !== undefined ? 'Direct Internals' : 'Internal Marks'}</span>
+                    <span>{course.directInternalOverride !== undefined ? 'Direct Internal' : 'Weighted Internal'}</span>
                   </span>
                   {isDetailedView && (
                     <span className="text-[10px] text-slate-400 font-mono whitespace-nowrap block">
@@ -402,10 +402,8 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
               >
                 <span>
                   {isAccordionOpen
-                    ? '▴ Hide Component Inputs'
-                    : isDetailedView
-                    ? `▾ Or edit individual assessments (${course.components.length} items)`
-                    : `▾ Edit individual marks (${course.components.length})`}
+                    ? '▴ Hide Raw Marks'
+                    : `▾ Enter Raw Marks (${course.components.length})`}
                 </span>
                 {isDetailedView && (
                   <span className="text-[10px] font-mono text-slate-500">

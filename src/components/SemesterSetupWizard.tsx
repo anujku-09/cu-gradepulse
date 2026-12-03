@@ -121,7 +121,7 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
   // Step totalCourseSteps + 1: Celebration / Summary Deck
   const [currentStep, setCurrentStep] = useState(0);
   const [direction, setDirection] = useState(1); // 1 = forward, -1 = back
-  const [showDetailedComponents, setShowDetailedComponents] = useState(false);
+  const [showDetailedComponents, setShowDetailedComponents] = useState(true);
   const [showRegexBox, setShowRegexBox] = useState(false);
   const [allAttendanceClaimed, setAllAttendanceClaimed] = useState(false);
   const [showGradeUnlocker, setShowGradeUnlocker] = useState(false);
@@ -276,7 +276,6 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
     if (currentStep < celebrationStep) {
       setDirection(1);
       setCurrentStep(prev => prev + 1);
-      setShowDetailedComponents(false);
       setShowRegexBox(false);
       setShowGradeUnlocker(false);
       setShowCutoffInspector(false);
@@ -291,7 +290,6 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
     if (currentStep > 0) {
       setDirection(-1);
       setCurrentStep(prev => prev - 1);
-      setShowDetailedComponents(false);
       setShowRegexBox(false);
       setShowGradeUnlocker(false);
       setShowCutoffInspector(false);
@@ -303,7 +301,6 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
   const handleJumpToStep = (stepIdx: number) => {
     setDirection(stepIdx > currentStep ? 1 : -1);
     setCurrentStep(stepIdx);
-    setShowDetailedComponents(false);
     setShowRegexBox(false);
     setShowGradeUnlocker(false);
     setShowCutoffInspector(false);
@@ -1102,13 +1099,13 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
           ? 'bg-cyan-950 text-cyan-300 border-cyan-500/50 shadow-[0_0_10px_rgba(6,182,212,0.3)]'
           : 'bg-white/[0.04] text-cyan-400 border-white/10 hover:border-cyan-500/30'
       }`}
-      title="Paste copied table text from CUIMS portal to auto-fill marks via regex"
+      title="Paste copied marks from CUIMS portal"
     >
       <ClipboardPaste className="w-3 h-3 text-cyan-400" />
-      <span>Regex Paste</span>
+      <span>Paste CUIMS</span>
     </button>
 
-    <MicroTooltip content="Regex Paste: Copy your raw internal marks table from the CUIMS portal and click paste. The smart parser automatically fills MSTs, Quizzes, and Assignments." />
+    <MicroTooltip content="Paste CUIMS: Copy your subject marks table from CUIMS to auto-fill all components." />
   </div>
 
 </div>
@@ -1129,17 +1126,17 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                     )}
           
 
-                    {/* Simple Big Direct Internal Box */}
+                    {/* Auto-Calculated / Direct Weighted Internal Box */}
                     <div className="flex items-center justify-between gap-2 p-2.5 sm:p-3 rounded-xl bg-obsidian-900 border border-white/5">
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1.5">
                           <span className="text-xs font-bold text-slate-200 truncate">
-                            Total Internal Score:
+                            {activeCourse.directInternalOverride !== undefined ? 'Direct Internal Total:' : 'Weighted Internal:'}
                           </span>
-                          <MicroTooltip content="Direct Internal Score: Enter your consolidated internal score out of max weightage, or click below to enter individual assessment scores." />
+                          <MicroTooltip content="Auto-calculated from raw marks below. Or type directly if you already know your weighted total." />
                         </div>
                         <span className="text-[10px] sm:text-[11px] text-slate-400 font-mono block">
-                          Weighted (Max {activeResult.maxInternalWeightage.toFixed(1)})
+                          {activeCourse.directInternalOverride !== undefined ? `Manual override / ${activeResult.maxInternalWeightage.toFixed(1)}` : `Auto from marks below (Max ${activeResult.maxInternalWeightage.toFixed(1)})`}
                         </span>
                       </div>
 
@@ -1205,29 +1202,35 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                       </div>
                     )}
 
-                    {/* Detailed Assessments Toggle */}
+                    {/* Raw Component Marks Grid */}
                     <div>
                       <button
                         type="button"
                         onClick={() => setShowDetailedComponents(!showDetailedComponents)}
-                        className="text-[11px] text-cyan-400 hover:text-cyan-300 font-medium transition-colors flex items-center gap-1"
+                        className="text-[11px] text-cyan-400 hover:text-cyan-300 font-semibold transition-colors flex items-center gap-1"
                       >
-                        <span>{showDetailedComponents ? '▴ Hide Individual Assessment Inputs' : `▾ Or enter individual marks (${activeCourse.components.length} assessments: MSTs, Quizzes, Experiments)`}</span>
+                        <span>
+                          {showDetailedComponents
+                            ? `▾ Raw Marks (${activeCourse.components.filter(c => !pracEvalComp || c.id !== pracEvalComp.id).length} items)`
+                            : `▸ Show Raw Marks (${activeCourse.components.filter(c => !pracEvalComp || c.id !== pracEvalComp.id).length} items)`}
+                        </span>
                       </button>
 
                       {showDetailedComponents && (
-                        <div className="mt-2.5 pt-2 border-t border-white/5 space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                          {activeCourse.components.map(comp => {
+                        <div className="mt-2 pt-2 border-t border-white/5 grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-56 overflow-y-auto pr-1">
+                          {activeCourse.components
+                            .filter(comp => !pracEvalComp || comp.id !== pracEvalComp.id)
+                            .map(comp => {
                             const isAtt = comp.category === 'Attendance' || comp.name.toLowerCase().includes('attendance');
                             return (
                               <div
                                 key={comp.id}
-                                className="p-2 rounded-lg bg-obsidian-900 border border-white/5 flex items-center justify-between text-xs"
+                                className="px-2.5 py-2 rounded-lg bg-obsidian-900 border border-white/5 flex items-center justify-between gap-2 text-xs"
                               >
-                                <div>
-                                  <span className="text-slate-200 font-medium block">{comp.name}</span>
+                                <div className="min-w-0">
+                                  <span className="text-slate-200 font-medium block truncate" title={comp.name}>{comp.name}</span>
                                   <span className="text-[10px] font-mono text-slate-500">
-                                    Raw Max: {comp.rawMax} • Weight: {comp.weightage}
+                                    Wt: {comp.weightage}
                                   </span>
                                 </div>
 
@@ -1239,21 +1242,22 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                                       const isFull = comp.rawObtained >= comp.rawMax;
                                       onUpdateComponentMarks(activeCourse.id, comp.id, isFull ? 0 : comp.rawMax);
                                     }}
-                                    className={`px-2.5 py-1 rounded text-xs font-mono font-bold border transition-all ${
+                                    className={`px-2 py-1 rounded text-[11px] font-mono font-bold border transition-all flex-shrink-0 ${
                                       comp.rawObtained >= comp.rawMax
                                         ? 'bg-emerald-950 text-emerald-300 border-emerald-500/50'
                                         : 'bg-obsidian-800 text-slate-400 border-white/10'
                                     }`}
                                   >
-                                    {comp.rawObtained >= comp.rawMax ? `✓ Full ${comp.rawMax}/${comp.rawMax}` : `Click for ${comp.rawMax} Marks`}
+                                    {comp.rawObtained >= comp.rawMax ? `✓ ${comp.rawMax}/${comp.rawMax}` : `0 / ${comp.rawMax}`}
                                   </button>
                                 ) : (
-                                  <div className="flex items-center gap-1.5">
+                                  <div className="flex items-center gap-1 flex-shrink-0">
                                     <input
                                       type="number"
                                       min="0"
                                       max={comp.rawMax}
                                       step="0.5"
+                                      inputMode="decimal"
                                       value={comp.rawObtained === 0 ? '' : comp.rawObtained}
                                       onChange={(e) => {
                                         onUpdateDirectInternal(activeCourse.id, undefined);
@@ -1261,9 +1265,9 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
                                         onUpdateComponentMarks(activeCourse.id, comp.id, raw === '' ? 0 : (parseFloat(raw) || 0));
                                       }}
                                       placeholder="0"
-                                      className="w-16 px-2 py-1 rounded text-center num-input text-xs font-bold text-slate-100"
+                                      className="w-14 px-1.5 py-1 rounded text-center num-input text-xs font-bold text-slate-100"
                                     />
-                                    <span className="text-[10px] font-mono text-slate-400">/ {comp.rawMax}</span>
+                                    <span className="text-[10px] font-mono text-slate-400">/{comp.rawMax}</span>
                                   </div>
                                 )}
                               </div>
