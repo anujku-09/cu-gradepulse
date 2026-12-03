@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { AnimatePresence } from 'framer-motion';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import {
   BatchYear,
@@ -235,90 +236,122 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
         onSkipToDashboard={handleSkipToDashboard}
       />
 
-      {/* Animated Card Stack */}
-      <div className="w-full max-w-4xl mx-auto flex-1 flex flex-col justify-start sm:justify-center py-1 sm:py-2">
-        <AnimatePresence
-          mode="wait"
-          custom={direction}
-          onExitComplete={() => scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'auto' })}
+      {/* Animated Card Stack with Left/Right Quick Navigation Icons */}
+      <div className="w-full max-w-5xl mx-auto flex-1 flex items-center justify-center gap-2 sm:gap-3 py-0.5 sm:py-1 relative">
+        <button
+          type="button"
+          onClick={() => handleJumpToStep(Math.max(0, currentStep - 1))}
+          disabled={isSemEntryGate || currentStep <= 0}
+          aria-label="Previous card"
+          title="Previous"
+          className={`flex items-center justify-center rounded-full border backdrop-blur-md transition-all touch-manipulation flex-shrink-0 z-30 absolute left-0.5 top-1/2 -translate-y-1/2 w-7 h-7 sm:static sm:translate-y-0 sm:w-9 sm:h-9 ${
+            isSemEntryGate || currentStep <= 0
+              ? 'opacity-0 pointer-events-none border-transparent'
+              : 'bg-obsidian-950/85 hover:bg-obsidian-800 border-white/15 hover:border-cyan-400/50 text-slate-400 hover:text-cyan-300 shadow-lg active:scale-90'
+          }`}
         >
-          {currentStep === 0 && isSemEntryGate && (
-            <WizardSemesterGate direction={direction} onSelectSemester={onSelectSemester} />
-          )}
+          <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+        </button>
 
-          {currentStep === 0 && !isSemEntryGate && (
-            <WizardSubjectHub
-              direction={direction}
-              orderedCourses={orderedCourses}
-              results={results}
-              liveSgpa={liveSgpa}
-              configuredCoursesCount={configuredCoursesCount}
-              celebrationStep={celebrationStep}
-              batchYear={batchYear}
-              currentSemester={currentSemester}
-              currentTrackId={currentTrackId}
-              semMeta={semMeta}
-              onChangeSemesterPrompt={onChangeSemesterPrompt}
-              onSelectBatch={onSelectBatch}
-              onSelectSemester={onSelectSemester}
-              onSelectTrack={onSelectTrack}
-              onJumpToStep={handleJumpToStep}
-              onSkipToDashboard={handleSkipToDashboard}
-              onOpenSwapSubject={onOpenSwapSubject}
-              onDeleteCourse={onDeleteCourse}
-              onOpenAddSubject={onOpenAddSubject}
-            />
-          )}
+        <div className="w-full max-w-4xl min-w-0">
+          <AnimatePresence
+            mode="wait"
+            custom={direction}
+            onExitComplete={() => scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'auto' })}
+          >
+            {currentStep === 0 && isSemEntryGate && (
+              <WizardSemesterGate direction={direction} onSelectSemester={onSelectSemester} />
+            )}
 
-          {currentStep >= 1 && currentStep <= totalCourseSteps && activeCourse && activeResult && (
-            <WizardSubjectCard
-              currentStep={currentStep}
-              direction={direction}
-              course={activeCourse}
-              result={activeResult}
-              totalGradedCredits={totalGradedCredits}
-              curveMode={curveMode}
-              globalCutoffs={globalCutoffs}
-              celebrationStep={celebrationStep}
-              onUpdateExternal={onUpdateExternal}
-              onUpdateDirectGrade={onUpdateDirectGrade}
-              onLockGrade={onLockGrade}
-              onUpdateDirectInternal={onUpdateDirectInternal}
-              onUpdateComponentMarks={onUpdateComponentMarks}
-              onToggleCourseExcluded={onToggleCourseExcluded}
-              onQuickPreset={onQuickPreset}
-              onToggleAttendance={onToggleAttendance}
-              onOpenEditCourse={onOpenEditCourse}
-              onOpenSwapSubject={onOpenSwapSubject}
-              onSaveCustomCutoffs={onSaveCustomCutoffs}
-              onJumpToStep={handleJumpToStep}
-              onEnterMissionControl={handleEnterMissionControl}
-              onOpenSubjectReport={() => setShowSingleSubjectModal(true)}
-            />
-          )}
+            {currentStep === 0 && !isSemEntryGate && (
+              <WizardSubjectHub
+                direction={direction}
+                orderedCourses={orderedCourses}
+                results={results}
+                liveSgpa={liveSgpa}
+                configuredCoursesCount={configuredCoursesCount}
+                celebrationStep={celebrationStep}
+                batchYear={batchYear}
+                currentSemester={currentSemester}
+                currentTrackId={currentTrackId}
+                semMeta={semMeta}
+                onChangeSemesterPrompt={onChangeSemesterPrompt}
+                onSelectBatch={onSelectBatch}
+                onSelectSemester={onSelectSemester}
+                onSelectTrack={onSelectTrack}
+                onJumpToStep={handleJumpToStep}
+                onSkipToDashboard={handleSkipToDashboard}
+                onOpenSwapSubject={onOpenSwapSubject}
+                onDeleteCourse={onDeleteCourse}
+                onOpenAddSubject={onOpenAddSubject}
+              />
+            )}
 
-          {currentStep === celebrationStep && (
-            <WizardFlightPlanSummary
-              direction={direction}
-              orderedCourses={orderedCourses}
-              results={results}
-              liveSgpa={liveSgpa}
-              totalGradedCredits={totalGradedCredits}
-              totalCourseSteps={totalCourseSteps}
-              currentSemester={currentSemester}
-              batchYear={batchYear}
-              semMeta={semMeta}
-              trackName={currentTrack.name}
-              globalHearts={globalHearts}
-              onOpenFeedback={onOpenFeedback}
-              onEnterMissionControl={handleEnterMissionControl}
-              onJumpToStep={handleJumpToStep}
-            />
-          )}
-        </AnimatePresence>
+            {currentStep >= 1 && currentStep <= totalCourseSteps && activeCourse && activeResult && (
+              <WizardSubjectCard
+                currentStep={currentStep}
+                direction={direction}
+                course={activeCourse}
+                result={activeResult}
+                totalGradedCredits={totalGradedCredits}
+                curveMode={curveMode}
+                globalCutoffs={globalCutoffs}
+                celebrationStep={celebrationStep}
+                onUpdateExternal={onUpdateExternal}
+                onUpdateDirectGrade={onUpdateDirectGrade}
+                onLockGrade={onLockGrade}
+                onUpdateDirectInternal={onUpdateDirectInternal}
+                onUpdateComponentMarks={onUpdateComponentMarks}
+                onToggleCourseExcluded={onToggleCourseExcluded}
+                onQuickPreset={onQuickPreset}
+                onToggleAttendance={onToggleAttendance}
+                onOpenEditCourse={onOpenEditCourse}
+                onOpenSwapSubject={onOpenSwapSubject}
+                onSaveCustomCutoffs={onSaveCustomCutoffs}
+                onJumpToStep={handleJumpToStep}
+                onEnterMissionControl={handleEnterMissionControl}
+                onOpenSubjectReport={() => setShowSingleSubjectModal(true)}
+              />
+            )}
+
+            {currentStep === celebrationStep && (
+              <WizardFlightPlanSummary
+                direction={direction}
+                orderedCourses={orderedCourses}
+                results={results}
+                liveSgpa={liveSgpa}
+                totalGradedCredits={totalGradedCredits}
+                totalCourseSteps={totalCourseSteps}
+                currentSemester={currentSemester}
+                batchYear={batchYear}
+                semMeta={semMeta}
+                trackName={currentTrack.name}
+                globalHearts={globalHearts}
+                onOpenFeedback={onOpenFeedback}
+                onEnterMissionControl={handleEnterMissionControl}
+                onJumpToStep={handleJumpToStep}
+              />
+            )}
+          </AnimatePresence>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => handleJumpToStep(Math.min(celebrationStep, currentStep + 1))}
+          disabled={isSemEntryGate || currentStep >= celebrationStep}
+          aria-label="Next card"
+          title="Next"
+          className={`flex items-center justify-center rounded-full border backdrop-blur-md transition-all touch-manipulation flex-shrink-0 z-30 absolute right-0.5 top-1/2 -translate-y-1/2 w-7 h-7 sm:static sm:translate-y-0 sm:w-9 sm:h-9 ${
+            isSemEntryGate || currentStep >= celebrationStep
+              ? 'opacity-0 pointer-events-none border-transparent'
+              : 'bg-obsidian-950/85 hover:bg-obsidian-800 border-white/15 hover:border-cyan-400/50 text-slate-400 hover:text-cyan-300 shadow-lg active:scale-90'
+          }`}
+        >
+          <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
+        </button>
       </div>
 
-      <div className="hidden sm:flex w-full max-w-2xl mx-auto items-center justify-between text-[11px] font-mono text-slate-500 px-2 py-1">
+      <div className="hidden sm:flex w-full max-w-2xl mx-auto items-center justify-between text-[10px] font-mono text-slate-500 px-2 py-0.5">
         <span>Use ← and → arrow keys to navigate cards</span>
         <span>Chandigarh University • CSE Academic Simulator</span>
       </div>
