@@ -272,7 +272,7 @@ export const WizardSubjectHub: React.FC<WizardSubjectHubProps> = ({
                       }}
                       title={`Swap ${c.code}`}
                       aria-label={`Swap ${c.code}`}
-                      className="p-1 rounded bg-white/5 hover:bg-cyan-500/20 text-slate-400 hover:text-cyan-300 border border-white/10 transition-colors"
+                      className="p-1 rounded bg-white/5 hover:bg-cyan-400/20 text-slate-400 hover:text-cyan-300 border border-white/10 transition-colors"
                     >
                       <ArrowLeftRight className="w-2.5 h-2.5" />
                     </button>
@@ -286,7 +286,7 @@ export const WizardSubjectHub: React.FC<WizardSubjectHubProps> = ({
                       }}
                       title={`Remove ${c.code}`}
                       aria-label={`Remove ${c.code}`}
-                      className="p-1 rounded bg-white/5 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 border border-white/10 transition-colors"
+                      className="p-1 rounded bg-white/5 hover:bg-rose-400/20 text-slate-400 hover:text-rose-300 border border-white/10 transition-colors"
                     >
                       <X className="w-2.5 h-2.5" />
                     </button>
