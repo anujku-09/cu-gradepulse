@@ -73,9 +73,6 @@ export const AddCustomCourseModal: React.FC<AddCustomCourseModalProps> = ({
               <h2 className="text-base sm:text-lg font-bold text-white">
                 Add Custom Subject
               </h2>
-              <p className="text-xs text-slate-400">
-                Universal custom course for special sections, electives, or honors.
-              </p>
             </div>
           </div>
 
@@ -166,10 +163,10 @@ export const AddCustomCourseModal: React.FC<AddCustomCourseModalProps> = ({
                 onChange={(e) => setCredits(parseFloat(e.target.value))}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-850 border border-white/10 text-white font-mono text-sm focus:border-cyan-500 focus:outline-none cursor-pointer"
               >
-                <option value={1.0}>1.0 Credit (Lab / FSD)</option>
-                <option value={2.0}>2.0 Credits (CC / Aptitude)</option>
-                <option value={3.0}>3.0 Credits (Standard Elective / PBL)</option>
-                <option value={4.0}>4.0 Credits (P&S / Core Theory)</option>
+                <option value={1.0}>1.0 Credit</option>
+                <option value={2.0}>2.0 Credits</option>
+                <option value={3.0}>3.0 Credits</option>
+                <option value={4.0}>4.0 Credits</option>
                 <option value={5.0}>5.0 Credits</option>
               </select>
             </div>
@@ -191,11 +188,8 @@ export const AddCustomCourseModal: React.FC<AddCustomCourseModalProps> = ({
                 }`}
               >
                 <span className="text-xs font-bold flex items-center justify-between">
-                  Theory (40/60)
+                  Theory
                   {type === 'Theory' && <Check className="w-3.5 h-3.5 text-cyan-400" />}
-                </span>
-                <span className="text-[10px] text-slate-400 mt-1">
-                  40 Int / 60 End-Term Exam
                 </span>
               </button>
 
@@ -209,11 +203,8 @@ export const AddCustomCourseModal: React.FC<AddCustomCourseModalProps> = ({
                 }`}
               >
                 <span className="text-xs font-bold flex items-center justify-between">
-                  Practical (60/40)
+                  Practical
                   {type === 'Practical' && <Check className="w-3.5 h-3.5 text-cyan-400" />}
-                </span>
-                <span className="text-[10px] text-slate-400 mt-1">
-                  60 Lab / 40 External Viva
                 </span>
               </button>
 
@@ -227,11 +218,8 @@ export const AddCustomCourseModal: React.FC<AddCustomCourseModalProps> = ({
                 }`}
               >
                 <span className="text-xs font-bold flex items-center justify-between">
-                  Hybrid (70/30)
+                  Hybrid
                   {type === 'Hybrid' && <Check className="w-3.5 h-3.5 text-cyan-400" />}
-                </span>
-                <span className="text-[10px] text-slate-400 mt-1">
-                  70 PBL / 30 End-Term
                 </span>
               </button>
 
@@ -248,9 +236,6 @@ export const AddCustomCourseModal: React.FC<AddCustomCourseModalProps> = ({
                   100% Internal
                   {type === 'ContinuousEvaluation' && <Check className="w-3.5 h-3.5 text-emerald-400" />}
                 </span>
-                <span className="text-[10px] text-slate-400 mt-1">
-                  100 Int / 0 External Exam
-                </span>
               </button>
 
               <button
@@ -265,9 +250,6 @@ export const AddCustomCourseModal: React.FC<AddCustomCourseModalProps> = ({
                 <span className="text-xs font-bold flex items-center justify-between">
                   Direct Grade
                   {type === 'DirectGrade' && <Check className="w-3.5 h-3.5 text-indigo-400" />}
-                </span>
-                <span className="text-[10px] text-slate-400 mt-1">
-                  NPTEL / Project / Internship Direct Grade
                 </span>
               </button>
             </div>
