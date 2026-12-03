@@ -1531,6 +1531,7 @@ export function convertCourseMode(course: Course, targetType: CourseType, isNepS
       externalRawMax: 100,
       externalWeightage: 100,
       externalTargetScore: 0,
+      manualScoreEntry: undefined,
       components: [],
       directInternalOverride: undefined,
     };
@@ -1546,6 +1547,7 @@ export function convertCourseMode(course: Course, targetType: CourseType, isNepS
       externalRawMax: 40,
       externalWeightage: 40,
       externalTargetScore: 0,
+      manualScoreEntry: undefined,
       components: isNepScheme ? createNepPracticalComponents(course.id, false) : createStandardPracticalComponents(course.id, false),
       directInternalOverride: undefined,
     };
@@ -1561,6 +1563,7 @@ export function convertCourseMode(course: Course, targetType: CourseType, isNepS
       externalRawMax: 60,
       externalWeightage: isNepScheme ? 25 : 30,
       externalTargetScore: 0,
+      manualScoreEntry: undefined,
       components: isNepScheme ? createNepHybridComponents(course.id, false) : createStandardHybridComponents(course.id, false),
       directInternalOverride: undefined,
     };
@@ -1576,6 +1579,7 @@ export function convertCourseMode(course: Course, targetType: CourseType, isNepS
       externalRawMax: 0,
       externalWeightage: 0,
       externalTargetScore: 0,
+      manualScoreEntry: undefined,
       components: createContinuousInternalComponents(course.id, false),
       directInternalOverride: undefined,
     };
@@ -1591,6 +1595,7 @@ export function convertCourseMode(course: Course, targetType: CourseType, isNepS
     externalRawMax: 60,
     externalWeightage: isNepScheme ? 50 : 60,
     externalTargetScore: 0,
+    manualScoreEntry: undefined,
     components: isNepScheme ? createNepTheoryComponents(course.id, false) : createStandardTheoryComponents(course.id, false),
     directInternalOverride: undefined,
   };

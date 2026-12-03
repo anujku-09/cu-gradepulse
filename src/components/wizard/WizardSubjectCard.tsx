@@ -30,6 +30,7 @@ import {
   GRADE_POINTS,
   determineGrade,
   getCourseExamInsight,
+  getExternalInputMax,
 } from '../../utils/gradeCalculations';
 import { CourseRegexPasteBox } from '../CourseRegexPasteBox';
 import { MicroTooltip } from '../MicroTooltip';
@@ -136,6 +137,7 @@ export const WizardSubjectCard: React.FC<WizardSubjectCardProps> = ({
     .filter((t) => (t.possible || t.alreadyAchieved) && t.grade !== 'D')
     .slice(-3);
   const activeInsight = getCourseExamInsight(course, result, totalGradedCredits);
+  const externalInputMax = getExternalInputMax(course);
 
   return (
     <motion.div
@@ -216,7 +218,7 @@ export const WizardSubjectCard: React.FC<WizardSubjectCardProps> = ({
         {/* Clean 3-Action Toolbar (Paste, +Att, Manage) */}
         <div className="p-1 rounded-xl bg-obsidian-950/60 border border-white/[0.08] flex items-center justify-between gap-1.5 text-[10px] sm:text-[11px] font-mono">
           <div className="flex items-center gap-1 min-w-0">
-            {course.type !== 'DirectGrade' && (
+            {course.type !== 'DirectGrade' && !course.manualScoreEntry && (
               <button
                 type="button"
                 onClick={() => setShowRegexBox(!showRegexBox)}
@@ -232,7 +234,7 @@ export const WizardSubjectCard: React.FC<WizardSubjectCardProps> = ({
               </button>
             )}
 
-            {attendanceComp && course.type !== 'DirectGrade' && (
+            {attendanceComp && course.type !== 'DirectGrade' && !course.manualScoreEntry && (
               <button
                 type="button"
                 onClick={() => onToggleAttendance(course.id, !hasFullAttendance)}
@@ -372,7 +374,7 @@ export const WizardSubjectCard: React.FC<WizardSubjectCardProps> = ({
         {/* Internal Box */}
         {course.type !== 'DirectGrade' && (
           <div className="p-2.5 sm:p-3 rounded-xl bg-obsidian-850/80 border border-white/10 space-y-2">
-            {showRegexBox && (
+            {showRegexBox && !course.manualScoreEntry && (
               <CourseRegexPasteBox
                 course={course}
                 onApplyMarks={(updates) => {
@@ -392,7 +394,7 @@ export const WizardSubjectCard: React.FC<WizardSubjectCardProps> = ({
                 <div className="flex items-center gap-1.5">
                   <Edit3 className="w-3 h-3 text-cyan-400 flex-shrink-0" />
                   <span className="text-xs font-semibold text-slate-200 truncate">
-                    {course.directInternalOverride !== undefined ? 'Direct Internal' : 'Weighted Internal'}
+                    {course.manualScoreEntry ? 'Manual Internal Total' : course.directInternalOverride !== undefined ? 'Direct Internal' : 'Weighted Internal'}
                   </span>
                   {result.weightedInternalScore > 0 && (
                     <span className="text-[10px] font-mono text-cyan-400 font-bold">{internalPercent}%</span>
@@ -438,7 +440,7 @@ export const WizardSubjectCard: React.FC<WizardSubjectCardProps> = ({
               </div>
             </div>
 
-            {pracEvalComp && (
+            {pracEvalComp && !course.manualScoreEntry && (
               <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between gap-2">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
@@ -471,7 +473,7 @@ export const WizardSubjectCard: React.FC<WizardSubjectCardProps> = ({
               </div>
             )}
 
-            {rawInternalComps.length > 0 && (
+            {!course.manualScoreEntry && rawInternalComps.length > 0 && (
               <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between gap-2">
                 <button
                   type="button"
@@ -505,7 +507,7 @@ export const WizardSubjectCard: React.FC<WizardSubjectCardProps> = ({
               </div>
             )}
 
-            {showDetailedComponents && (
+            {!course.manualScoreEntry && showDetailedComponents && (
               <div className="pt-1 grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-52 overflow-y-auto pr-1 animate-fadeIn">
                 {rawInternalComps.map((comp) => {
                   const isAtt = comp.category === 'Attendance' || comp.name.toLowerCase().includes('attendance');
@@ -600,7 +602,7 @@ export const WizardSubjectCard: React.FC<WizardSubjectCardProps> = ({
 
         {/* External Target + Snap + Insights Box */}
         {course.type !== 'DirectGrade' && (
-          course.type === 'ContinuousEvaluation' || course.externalRawMax === 0 ? (
+          course.type === 'ContinuousEvaluation' || externalInputMax === 0 ? (
             <div className="p-3 rounded-xl bg-emerald-950/25 border border-emerald-500/25 text-xs space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5 text-emerald-300 font-bold">
@@ -626,7 +628,7 @@ export const WizardSubjectCard: React.FC<WizardSubjectCardProps> = ({
                   <input
                     type="number"
                     min="0"
-                    max={course.externalRawMax}
+                    max={externalInputMax}
                     step="0.5"
                     inputMode="decimal"
                     value={course.externalTargetScore === 0 ? '' : course.externalTargetScore}
@@ -637,14 +639,14 @@ export const WizardSubjectCard: React.FC<WizardSubjectCardProps> = ({
                     placeholder="0"
                     className="w-14 px-1.5 py-1 rounded-lg text-center num-input text-xs font-bold text-indigo-300 bg-obsidian-950/90 border border-indigo-500/30 focus:border-indigo-400 outline-none min-h-[32px]"
                   />
-                  <span className="text-slate-400 text-[11px]">/ {course.externalRawMax}</span>
+                  <span className="text-slate-400 text-[11px]">/ {externalInputMax}{course.manualScoreEntry ? ' wt' : ''}</span>
                 </div>
               </div>
 
               <input
                 type="range"
                 min="0"
-                max={course.externalRawMax}
+                max={externalInputMax}
                 step="0.5"
                 value={course.externalTargetScore}
                 onChange={(e) => onUpdateExternal(course.id, parseFloat(e.target.value) || 0)}
@@ -706,7 +708,7 @@ export const WizardSubjectCard: React.FC<WizardSubjectCardProps> = ({
                         <span className="flex items-center gap-1 truncate">
                           <AlertTriangle className="w-3 h-3 flex-shrink-0" />
                           <span>
-                            Need {activeInsight.passAlert.neededRaw}/{course.externalRawMax} to pass
+                            Need {activeInsight.passAlert.neededRaw}/{externalInputMax}{course.manualScoreEntry ? ' wt' : ''} to pass
                           </span>
                         </span>
                         <span className="text-[9px] uppercase opacity-80 flex-shrink-0">Tap</span>
@@ -715,7 +717,7 @@ export const WizardSubjectCard: React.FC<WizardSubjectCardProps> = ({
                       <div className="w-full px-2 py-1 rounded-lg bg-rose-950/60 border border-rose-500/45 text-rose-200 text-[10px] font-mono font-semibold flex items-center gap-1">
                         <AlertTriangle className="w-3 h-3 text-rose-400 flex-shrink-0" />
                         <span>
-                          Red zone: Even {course.externalRawMax}/{course.externalRawMax} stays &lt; 40
+                          Red zone: Even {externalInputMax}/{externalInputMax} stays &lt; 40
                         </span>
                       </div>
                     ))}
@@ -743,7 +745,7 @@ export const WizardSubjectCard: React.FC<WizardSubjectCardProps> = ({
                   {activeInsight.ceiling && (
                     <div className="w-full px-2 py-1 rounded-lg bg-amber-950/35 border border-amber-500/30 text-[10px] font-mono text-amber-200 flex items-center gap-1 truncate">
                       <span>
-                        Max {activeInsight.ceiling.maxGrade} • Even {course.externalRawMax}/{course.externalRawMax}{' '}
+                        Max {activeInsight.ceiling.maxGrade} • Even {externalInputMax}/{externalInputMax}{' '}
                         stays {activeInsight.ceiling.maxGrade}
                       </span>
                     </div>
@@ -811,7 +813,7 @@ export const WizardSubjectCard: React.FC<WizardSubjectCardProps> = ({
       </div>
 
       {/* Expandable Drawers */}
-      {course.type !== 'DirectGrade' && course.externalRawMax > 0 && showGradeUnlocker && (
+      {course.type !== 'DirectGrade' && externalInputMax > 0 && showGradeUnlocker && (
         <div className="mb-2.5 p-3 rounded-xl bg-obsidian-900/90 border border-cyan-500/25 space-y-2 animate-fadeIn">
           <div className="flex items-center justify-between text-xs">
             <span className="font-bold text-slate-200 flex items-center gap-1.5">
@@ -839,7 +841,7 @@ export const WizardSubjectCard: React.FC<WizardSubjectCardProps> = ({
         </div>
       )}
 
-      {course.type !== 'DirectGrade' && course.externalRawMax > 0 && showCutoffInspector && (
+      {course.type !== 'DirectGrade' && externalInputMax > 0 && showCutoffInspector && (
         <div className="mb-2.5 p-3 rounded-xl bg-obsidian-900/95 border border-indigo-500/25 space-y-2 animate-fadeIn">
           <div className="flex items-center justify-between text-xs">
             <span className="font-bold text-slate-200 flex items-center gap-1.5">

@@ -129,11 +129,12 @@ export const MASTER_CSE_CATALOG: CatalogSubject[] = [
   { id: 'sem1-csh107', baseCode: 'CSH-101', name: 'Logical Thinking & Problem Solving', credits: 4.0, defaultType: 'Hybrid', group: 'A', defaultSemester: 1, tags: ['c', 'programming', 'logic', 'csh-107', '107'] },
   { id: 'sem1-smt121', baseCode: 'SMT-121', name: 'Mathematics-I', credits: 5.0, defaultType: 'Theory', group: 'A', defaultSemester: 1, tags: ['maths', 'calculus'] },
   { id: 'sem1-pch110', baseCode: 'PCH-110', name: 'Communication Skills-I', credits: 1.0, defaultType: 'Hybrid', group: 'A', defaultSemester: 1, tags: ['english', 'communication'] },
-  { id: 'sem1-cst110', baseCode: 'CST-110', name: 'Academic and Career Pathway Planning', credits: 1.0, defaultType: 'Theory', group: 'C', defaultSemester: 1, tags: ['pathway', 'career'] },
+  { id: 'sem1-cst110', baseCode: 'CST-110', name: 'Academic and Career Pathway Planning', credits: 1.0, defaultType: 'DirectGrade', group: 'C', defaultSemester: 1, tags: ['pathway', 'career'] },
   { id: 'sem1-sph143', baseCode: 'SPH-143', name: 'Semiconductor Physics & Applications', credits: 3.0, defaultType: 'Hybrid', group: 'A', defaultSemester: 1, tags: ['physics', 'semiconductor'] },
   { id: 'sem1-uct103', baseCode: 'UCT-103', name: 'Universal Human Values, Ethics and Life Skills-1', credits: 1.0, defaultType: 'Theory', group: 'A', defaultSemester: 1, tags: ['uhv', 'values'] },
   { id: 'sem1-ecp103', baseCode: 'ECP-103', name: 'Emerging & Disruptive Technologies Workshop', credits: 2.0, defaultType: 'Practical', group: 'A', defaultSemester: 1, tags: ['workshop', 'iot', 'tech'] },
   { id: 'sem1-sph141', baseCode: 'SPH-141', name: 'Engineering Physics', credits: 4.0, defaultType: 'Hybrid', group: 'A', defaultSemester: 1, tags: ['physics'] },
+  { id: 'sem2-ecp102', baseCode: 'ECP-102', name: 'AI Applications Lab', credits: 1.0, defaultType: 'Practical', group: 'A', defaultSemester: 1, tags: ['ai', 'lab'] },
   {
     id: 'sem1-mep101',
     baseCode: 'MEP-101',
@@ -156,7 +157,6 @@ export const MASTER_CSE_CATALOG: CatalogSubject[] = [
   { id: 'sem2-ech101', baseCode: 'ECH-101', name: 'Digital Electronics', credits: 4.0, defaultType: 'Hybrid', group: 'A', defaultSemester: 2, tags: ['de', 'gates', 'logic'] },
   { id: 'sem2-tdt152', baseCode: 'TDT-152', name: 'Aptitude-I', credits: 1.0, defaultType: 'Theory', group: 'C', defaultSemester: 2, tags: ['aptitude', 'tpp', 'mng'] },
   { id: 'sem2-csp102', baseCode: 'CSP-102', name: 'Design Thinking & Innovation', credits: 1.0, defaultType: 'Practical', group: 'A', defaultSemester: 2, tags: ['dti', 'innovation'] },
-  { id: 'sem2-ecp102', baseCode: 'ECP-102', name: 'AI Applications Lab', credits: 1.0, defaultType: 'Practical', group: 'A', defaultSemester: 2, tags: ['ai', 'lab'] },
   { id: 'sem2-mep102', baseCode: 'MEP-102', name: 'Computer Graphics Lab', credits: 1.0, defaultType: 'Practical', group: 'A', defaultSemester: 2, tags: ['graphics', 'cad', 'lab'] },
   { id: 'sem2-szt148', baseCode: 'SZT-148', name: 'Biology for Engineers', credits: 3.0, defaultType: 'Theory', group: 'A', defaultSemester: 2, tags: ['biology'] },
 

@@ -56,6 +56,7 @@ export interface Course {
   components: AssessmentComponent[];
   // Optional direct internal override (if user wants to type total internal directly)
   directInternalOverride?: number;
+  manualScoreEntry?: boolean; // Internal and external scores are entered as weighted totals
   // Group B Direct Grade
   directGrade?: GradeLevel;
   lockedGrade?: GradeLevel; // Quick gut-feeling grade override preserving marks underneath

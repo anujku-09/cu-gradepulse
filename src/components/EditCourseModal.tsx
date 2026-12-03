@@ -60,6 +60,7 @@ export const EditCourseModal: React.FC<EditCourseModalProps> = ({
   const [externalName, setExternalName] = useState(course?.externalName ?? 'External Theory Exam');
   const [externalRawMax, setExternalRawMax] = useState<number>(course?.externalRawMax ?? 60);
   const [externalWeightage, setExternalWeightage] = useState<number>(course?.externalWeightage ?? 60);
+  const [manualScoreEntry, setManualScoreEntry] = useState<boolean>(!!course?.manualScoreEntry);
 
   useEffect(() => {
     if (!course) return;
@@ -71,6 +72,7 @@ export const EditCourseModal: React.FC<EditCourseModalProps> = ({
     setExternalName(course.externalName);
     setExternalRawMax(course.externalRawMax);
     setExternalWeightage(course.externalWeightage);
+    setManualScoreEntry(!!course.manualScoreEntry);
     setShowCustomWeightage(false);
     setResetComponents(false);
   }, [course, isOpen]);
@@ -92,6 +94,7 @@ export const EditCourseModal: React.FC<EditCourseModalProps> = ({
 
   const handleQuickConvert = (targetType: CourseType, forceReset = false) => {
     setType(targetType);
+    if (targetType !== type) setManualScoreEntry(false);
     if (forceReset) setResetComponents(true);
 
     if (targetType === 'Theory') {
@@ -137,10 +140,25 @@ export const EditCourseModal: React.FC<EditCourseModalProps> = ({
 
     const cleanExtWeightage = Math.max(0, Math.min(100, Number(externalWeightage) || 0));
     const cleanExtRawMax = Math.max(0, Number(externalRawMax) || 0);
+    const useManualScoreEntry = type !== 'DirectGrade' && manualScoreEntry;
+    const originalInternalMax = course.components.reduce((sum, component) => sum + component.weightage, 0);
+    const originalInternalScore = course.manualScoreEntry
+      ? course.directInternalOverride ?? 0
+      : course.directInternalOverride ?? course.components.reduce(
+        (sum, component) => sum + (component.rawMax > 0 ? (component.rawObtained / component.rawMax) * component.weightage : 0),
+        0,
+      );
+    const hasOriginalInternalScore = course.manualScoreEntry
+      ? course.directInternalOverride !== undefined
+      : course.directInternalOverride !== undefined || course.components.some((component) => component.rawObtained > 0);
+    const originalExternalRatio = course.manualScoreEntry
+      ? course.externalWeightage > 0 ? course.externalTargetScore / course.externalWeightage : 0
+      : course.externalRawMax > 0 ? course.externalTargetScore / course.externalRawMax : 0;
 
     updated.externalName = externalName.trim() || updated.externalName;
     updated.externalRawMax = cleanExtRawMax;
     updated.externalWeightage = cleanExtWeightage;
+    updated.manualScoreEntry = useManualScoreEntry || undefined;
 
     // Proportionally rescale internal components when user customizes external weightage so total = 100
     if (updated.type !== 'DirectGrade' && updated.components.length > 0) {
@@ -160,6 +178,19 @@ export const EditCourseModal: React.FC<EditCourseModalProps> = ({
           return { ...comp, weightage: scaled };
         });
       }
+    }
+
+    if (useManualScoreEntry && updated.type !== 'DirectGrade') {
+      const newInternalMax = updated.components.reduce((sum, component) => sum + component.weightage, 0);
+      updated.directInternalOverride = hasOriginalInternalScore && originalInternalMax > 0
+        ? Math.max(0, Math.min(newInternalMax, (originalInternalScore / originalInternalMax) * newInternalMax))
+        : undefined;
+      updated.externalTargetScore = originalExternalRatio * cleanExtWeightage;
+    } else if (course.manualScoreEntry && !useManualScoreEntry) {
+      updated.directInternalOverride = undefined;
+      updated.externalTargetScore = cleanExtRawMax > 0
+        ? (course.externalWeightage > 0 ? course.externalTargetScore / course.externalWeightage : 0) * cleanExtRawMax
+        : 0;
     }
 
     onUpdateCourse(updated);
@@ -408,6 +439,7 @@ export const EditCourseModal: React.FC<EditCourseModalProps> = ({
                             onClick={() => {
                               setExternalWeightage(sp.extWt);
                               setExternalRawMax(sp.extRaw);
+                              setManualScoreEntry(true);
                             }}
                             className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border transition-all ${
                               active
@@ -444,7 +476,10 @@ export const EditCourseModal: React.FC<EditCourseModalProps> = ({
                           min="0"
                           max="100"
                           value={externalRawMax}
-                          onChange={(e) => setExternalRawMax(parseFloat(e.target.value) || 0)}
+                          onChange={(e) => {
+                            setExternalRawMax(parseFloat(e.target.value) || 0);
+                            setManualScoreEntry(true);
+                          }}
                           className="w-full px-2.5 py-1.5 rounded-lg bg-obsidian-900 border border-white/10 text-xs font-mono text-cyan-300 focus:border-cyan-500 focus:outline-none text-center"
                         />
                       </div>
@@ -458,7 +493,10 @@ export const EditCourseModal: React.FC<EditCourseModalProps> = ({
                           min="0"
                           max="100"
                           value={externalWeightage}
-                          onChange={(e) => setExternalWeightage(Math.max(0, Math.min(100, parseFloat(e.target.value) || 0)))}
+                          onChange={(e) => {
+                            setExternalWeightage(Math.max(0, Math.min(100, parseFloat(e.target.value) || 0)));
+                            setManualScoreEntry(true);
+                          }}
                           className="w-full px-2.5 py-1.5 rounded-lg bg-obsidian-900 border border-white/10 text-xs font-mono text-cyan-300 focus:border-cyan-500 focus:outline-none text-center"
                         />
                       </div>
@@ -470,6 +508,21 @@ export const EditCourseModal: React.FC<EditCourseModalProps> = ({
                         {calculatedInternalWeightage} Int + {externalWeightage} Ext = 100
                       </span>
                     </div>
+
+                    <label className="flex items-start gap-2.5 cursor-pointer p-2.5 rounded-lg bg-obsidian-900 border border-white/5">
+                      <input
+                        type="checkbox"
+                        checked={manualScoreEntry}
+                        onChange={(e) => setManualScoreEntry(e.target.checked)}
+                        className="mt-0.5 w-4 h-4 rounded text-cyan-500 bg-obsidian-850 border-white/20 focus:ring-0 cursor-pointer"
+                      />
+                      <span className="text-[11px]">
+                        <span className="font-semibold text-slate-200">Enter weighted totals manually</span>
+                        <span className="text-slate-400 block">
+                          Hides evaluation-item marks; enter Internal and External totals already scaled to this split.
+                        </span>
+                      </span>
+                    </label>
                   </div>
                 )}
               </div>

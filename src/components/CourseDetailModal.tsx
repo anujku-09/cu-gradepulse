@@ -8,7 +8,7 @@ import {
   Award,
 } from 'lucide-react';
 import { Course, CourseResult, GradeLevel, GradeCutoffs } from '../types';
-import { GRADE_COLORS, GRADE_POINTS } from '../utils/gradeCalculations';
+import { GRADE_COLORS, GRADE_POINTS, getExternalInputMax } from '../utils/gradeCalculations';
 import { CourseRegexPasteBox } from './CourseRegexPasteBox';
 import { GradeTargetSnapper } from './GradeTargetSnapper';
 import { CourseCutoffStudio } from './CourseCutoffStudio';
@@ -19,6 +19,7 @@ interface CourseDetailModalProps {
   globalCutoffs: GradeCutoffs;
   onClose: () => void;
   onUpdateComponentMarks: (courseId: string, componentId: string, obtained: number) => void;
+  onUpdateDirectInternal: (courseId: string, score: number | undefined) => void;
   onUpdateExternal: (courseId: string, score: number) => void;
   onUpdateDirectGrade: (courseId: string, grade: GradeLevel) => void;
   onQuickPreset: (courseId: string, preset: 'full' | 'average' | 'reset') => void;
@@ -33,6 +34,7 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
   globalCutoffs,
   onClose,
   onUpdateComponentMarks,
+  onUpdateDirectInternal,
   onUpdateExternal,
   onUpdateDirectGrade,
   onQuickPreset,
@@ -84,6 +86,7 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
   });
 
   const totalMarksLost = componentStats.reduce((acc, c) => acc + c.marksLost, 0);
+  const externalInputMax = getExternalInputMax(course);
   const attendanceComp = course.components.find(
     (c) => c.category === 'Attendance' || c.name.toLowerCase().includes('attendance')
   );
@@ -257,6 +260,32 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
                 </div>
               ) : (
                 <>
+                  {course.manualScoreEntry && (
+                    <div className="p-3 rounded-xl bg-obsidian-850/70 border border-white/10 flex items-center justify-between gap-3">
+                      <label htmlFor="manual-internal-total" className="text-xs font-semibold text-slate-200">
+                        Internal weighted total
+                      </label>
+                      <div className="flex items-center gap-1 font-mono">
+                        <input
+                          id="manual-internal-total"
+                          type="number"
+                          min="0"
+                          max={result.maxInternalWeightage}
+                          step="0.5"
+                          value={course.directInternalOverride === undefined ? '' : result.weightedInternalScore}
+                          onChange={(e) => {
+                            const raw = e.target.value;
+                            onUpdateDirectInternal(course.id, raw === '' ? undefined : parseFloat(raw) || 0);
+                          }}
+                          className="w-20 px-2 py-1 rounded-lg text-center num-input text-sm font-bold text-cyan-300 bg-obsidian-950 border border-cyan-500/30"
+                        />
+                        <span className="text-[11px] text-slate-400">/ {result.maxInternalWeightage.toFixed(0)} wt</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {!course.manualScoreEntry && (
+                  <>
                   {/* Quick Fill & Paste Bar */}
                   <div className="flex items-center justify-between gap-2 flex-wrap text-xs p-2.5 rounded-xl bg-obsidian-850/60 border border-white/10">
                     <div className="flex items-center gap-1.5 flex-wrap">
@@ -421,23 +450,25 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
                       );
                     })}
                   </div>
+                  </>
+                  )}
 
                   {/* External Target Slider */}
-                  {course.externalRawMax > 0 && (
+                  {externalInputMax > 0 && (
                     <div className="p-3.5 rounded-xl bg-gradient-to-br from-obsidian-850 to-obsidian-800 border border-cyan-500/20 space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-semibold text-slate-200 truncate">
                           {course.externalName}
                         </span>
                         <span className="font-mono text-xs text-cyan-400 font-bold whitespace-nowrap">
-                          {course.externalTargetScore} / {course.externalRawMax} ({result.weightedExternalScore.toFixed(1)} wt)
+                          {course.externalTargetScore} / {externalInputMax}{course.manualScoreEntry ? ' wt' : ' raw'} ({result.weightedExternalScore.toFixed(1)} wt)
                         </span>
                       </div>
 
                       <input
                         type="range"
                         min="0"
-                        max={course.externalRawMax}
+                        max={externalInputMax}
                         step="0.5"
                         value={course.externalTargetScore}
                         onChange={(e) => onUpdateExternal(course.id, parseFloat(e.target.value))}

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Sparkles, Check, Zap, ShieldCheck, AlertCircle } from 'lucide-react';
 import { Course, CourseResult, GradeLevel } from '../types';
-import { GRADE_COLORS, GRADE_POINTS, determineGrade } from '../utils/gradeCalculations';
+import { GRADE_COLORS, GRADE_POINTS, determineGrade, getExternalInputMax } from '../utils/gradeCalculations';
 
 interface GradeTargetSnapperProps {
   course: Course;
@@ -27,7 +27,8 @@ export const GradeTargetSnapper: React.FC<GradeTargetSnapperProps> = ({
     );
   }
 
-  const hasExternal = course.externalRawMax > 0 && course.externalWeightage > 0;
+  const externalInputMax = getExternalInputMax(course);
+  const hasExternal = externalInputMax > 0 && course.externalWeightage > 0;
   const maxAchievableTotal = Math.min(100, result.weightedInternalScore + result.maxExternalWeightage);
   const maxAchievableGrade: GradeLevel = determineGrade(maxAchievableTotal, result.gradeCutoffs);
   const maxGradeTheme = GRADE_COLORS[maxAchievableGrade] || GRADE_COLORS['C'];
@@ -44,7 +45,7 @@ export const GradeTargetSnapper: React.FC<GradeTargetSnapperProps> = ({
       onSnapFeedback(
         alreadyAchieved
           ? `Grade ${grade} secured by internals — External set to 0`
-          : `Snapped ${grade}: External set to ${rawScore}/${course.externalRawMax}`
+          : `Snapped ${grade}: External set to ${rawScore}/${externalInputMax}${course.manualScoreEntry ? ' weighted' : ''}`
       );
     }
   };
@@ -102,7 +103,7 @@ export const GradeTargetSnapper: React.FC<GradeTargetSnapperProps> = ({
           const cutoff = result.gradeCutoffs[req.grade];
           const effortPct =
             hasExternal && req.possible && !req.alreadyAchieved
-              ? Math.min(100, Math.round((req.requiredExternalRaw / course.externalRawMax) * 100))
+              ? Math.min(100, Math.round((req.requiredExternalRaw / externalInputMax) * 100))
               : 0;
           const internalDeficit = Math.max(
             0.1,
@@ -121,7 +122,7 @@ export const GradeTargetSnapper: React.FC<GradeTargetSnapperProps> = ({
                 req.alreadyAchieved
                   ? `Grade ${req.grade} secured with current internals`
                   : req.possible && hasExternal
-                  ? `Click to set External Target to ${req.requiredExternalRaw}/${course.externalRawMax}`
+                  ? `Click to set External Target to ${req.requiredExternalRaw}/${externalInputMax}${course.manualScoreEntry ? ' weighted' : ''}`
                   : `Need +${internalDeficit} more internal weightage`
               }
               className={`p-2 rounded-xl border text-center transition-all flex flex-col items-center justify-between relative touch-manipulation ${
@@ -165,7 +166,7 @@ export const GradeTargetSnapper: React.FC<GradeTargetSnapperProps> = ({
                 ) : req.possible && hasExternal ? (
                   <>
                     <div className="text-[10px] font-mono font-bold text-cyan-300 bg-cyan-950/60 py-0.5 px-1 rounded border border-cyan-800/40">
-                      {req.requiredExternalRaw}/{course.externalRawMax}
+                      {req.requiredExternalRaw}/{externalInputMax}{course.manualScoreEntry ? ' wt' : ''}
                     </div>
                     <div className="w-full h-1 rounded-full bg-obsidian-800 overflow-hidden">
                       <div

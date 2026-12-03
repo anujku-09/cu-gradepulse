@@ -8,7 +8,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { Course, CourseResult } from '../../types';
-import { GRADE_COLORS, getCourseExamInsight } from '../../utils/gradeCalculations';
+import { GRADE_COLORS, getCourseExamInsight, getExternalInputMax } from '../../utils/gradeCalculations';
 import { isCourseEntered } from './wizardUtils';
 
 interface WizardSubjectReportModalProps {
@@ -30,6 +30,7 @@ export const WizardSubjectReportModal: React.FC<WizardSubjectReportModalProps> =
 }) => {
   const [activeTab, setActiveTab] = useState<'summary' | 'breakdown'>('summary');
   const isUnentered = !isCourseEntered(course, result);
+  const externalInputMax = getExternalInputMax(course);
 
   if (typeof document === 'undefined') return null;
 
@@ -177,7 +178,7 @@ export const WizardSubjectReportModal: React.FC<WizardSubjectReportModalProps> =
                     <span className="text-sm sm:text-base font-bold font-mono text-indigo-300">
                       {course.externalTargetScore}
                     </span>
-                    <span className="text-[10px] text-slate-500 block">/ {course.externalRawMax} raw</span>
+                    <span className="text-[10px] text-slate-500 block">/ {externalInputMax} {course.manualScoreEntry ? 'weighted' : 'raw'}</span>
                   </div>
                 </div>
               ) : (
@@ -243,8 +244,8 @@ export const WizardSubjectReportModal: React.FC<WizardSubjectReportModalProps> =
                         <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
                         <span>
                           {insight.passAlert.possible
-                            ? `Need at least ${insight.passAlert.neededRaw}/${course.externalRawMax} in external to clear course.`
-                            : `Red zone: Even ${course.externalRawMax}/${course.externalRawMax} stays below 40.`}
+                            ? `Need at least ${insight.passAlert.neededRaw}/${externalInputMax} in external to clear course.`
+                            : `Red zone: Even ${externalInputMax}/${externalInputMax} stays below 40.`}
                         </span>
                       </span>
                     );
@@ -265,7 +266,7 @@ export const WizardSubjectReportModal: React.FC<WizardSubjectReportModalProps> =
                       <span className="text-amber-300 flex items-center gap-1.5 font-medium">
                         <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
                         <span>
-                          Max {insight.ceiling.maxGrade}: Even {course.externalRawMax}/{course.externalRawMax} stays{' '}
+                          Max {insight.ceiling.maxGrade}: Even {externalInputMax}/{externalInputMax} stays{' '}
                           {insight.ceiling.maxGrade}.
                         </span>
                       </span>

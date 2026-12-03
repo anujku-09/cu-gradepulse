@@ -39,7 +39,7 @@ import {
   getDefaultPreviousCredits
 } from './data/cseCatalog';
 import { DetectedUnloadedCourse } from './utils/cuimsParser';
-import { CURVE_PRESETS, calculateSemester, calculateCgpaForecast } from './utils/gradeCalculations';
+import { CURVE_PRESETS, calculateSemester, calculateCgpaForecast, getExternalInputMax } from './utils/gradeCalculations';
 
 import { Navbar } from './components/Navbar';
 import { MissionControlHeader } from './components/MissionControlHeader';
@@ -170,7 +170,7 @@ export const App: React.FC = () => {
   const handleUpdateExternal = useCallback((courseId: string, score: number) => {
     setCourses(prev => prev.map(c => {
       if (c.id !== courseId) return c;
-      const clamped = Math.max(0, Math.min(score, c.externalRawMax));
+      const clamped = Math.max(0, Math.min(score, getExternalInputMax(c)));
       return { ...c, externalTargetScore: clamped, lockedGrade: undefined };
     }));
   }, []);
@@ -192,13 +192,15 @@ export const App: React.FC = () => {
   const handleUpdateDirectInternal = useCallback((courseId: string, score: number | undefined) => {
     setCourses(prev => prev.map(c => {
       if (c.id !== courseId) return c;
-      return { ...c, directInternalOverride: score, lockedGrade: undefined };
+      const maxInternal = c.components.reduce((sum, component) => sum + component.weightage, 0);
+      const clamped = score === undefined ? undefined : Math.max(0, Math.min(score, maxInternal));
+      return { ...c, directInternalOverride: clamped, lockedGrade: undefined };
     }));
   }, []);
 
   const handleUpdateComponentMarks = useCallback((courseId: string, componentId: string, obtained: number) => {
     setCourses(prev => prev.map(c => {
-      if (c.id !== courseId) return c;
+      if (c.id !== courseId || c.manualScoreEntry) return c;
       return {
         ...c,
         directInternalOverride: undefined, // Clear override so individual components are active
@@ -215,6 +217,16 @@ export const App: React.FC = () => {
   const handleQuickPreset = useCallback((courseId: string, preset: 'full' | 'average' | 'reset') => {
     setCourses(prev => prev.map(c => {
       if (c.id !== courseId) return c;
+      if (c.manualScoreEntry) {
+        const ratio = preset === 'full' ? 1 : preset === 'average' ? 0.75 : 0;
+        const maxInternal = c.components.reduce((sum, component) => sum + component.weightage, 0);
+        return {
+          ...c,
+          directInternalOverride: maxInternal * ratio,
+          externalTargetScore: getExternalInputMax(c) * ratio,
+          lockedGrade: undefined,
+        };
+      }
       return {
         ...c,
         directInternalOverride: undefined,
@@ -231,6 +243,17 @@ export const App: React.FC = () => {
 
   const handleGlobalQuickPreset = useCallback((preset: 'full' | 'average' | 'reset') => {
     setCourses(prev => prev.map(c => {
+      if (c.manualScoreEntry) {
+        const ratio = preset === 'full' ? 1 : preset === 'average' ? 0.75 : 0;
+        const maxInternal = c.components.reduce((sum, component) => sum + component.weightage, 0);
+        return {
+          ...c,
+          directInternalOverride: maxInternal * ratio,
+          lockedGrade: undefined,
+          externalTargetScore: getExternalInputMax(c) * ratio,
+          directGrade: preset === 'full' ? 'A+' : preset === 'average' ? 'B+' : 'C',
+        };
+      }
       return {
         ...c,
         directInternalOverride: undefined,
@@ -287,6 +310,7 @@ export const App: React.FC = () => {
     }
 
     setCourses(prev => prev.map(c => {
+      if (c.manualScoreEntry) return c;
       return {
         ...c,
         directInternalOverride: undefined,
@@ -310,6 +334,7 @@ export const App: React.FC = () => {
   const handleToggleAttendance = useCallback((courseId: string, full: boolean) => {
     setCourses(prev => prev.map(c => {
       if (c.id !== courseId) return c;
+      if (c.manualScoreEntry) return c;
       const attComp = c.components.find(comp => comp.category === 'Attendance' || comp.name.toLowerCase().includes('attendance'));
       if (!attComp) return c;
       return {
@@ -1015,6 +1040,7 @@ export const App: React.FC = () => {
           globalCutoffs={globalCutoffs}
           onClose={() => setInspectCourseId(null)}
           onUpdateComponentMarks={handleUpdateComponentMarks}
+          onUpdateDirectInternal={handleUpdateDirectInternal}
           onUpdateExternal={handleUpdateExternal}
           onUpdateDirectGrade={handleUpdateDirectGrade}
           onQuickPreset={handleQuickPreset}

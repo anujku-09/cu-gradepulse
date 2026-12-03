@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { BatchYear, Course, CourseResult, SemesterId } from '../../types';
 import { SemesterMetaInfo } from '../../data/cseCatalog';
-import { GRADE_COLORS, getCourseExamInsight } from '../../utils/gradeCalculations';
+import { GRADE_COLORS, getCourseExamInsight, getExternalInputMax } from '../../utils/gradeCalculations';
 import { WIZARD_SLIDE_VARIANTS, getBatchLabel, isCourseEntered } from './wizardUtils';
 
 interface WizardFlightPlanSummaryProps {
@@ -74,7 +74,7 @@ export const WizardFlightPlanSummary: React.FC<WizardFlightPlanSummaryProps> = (
             code: c.code,
             possible: insight.passAlert.possible,
             neededRaw: insight.passAlert.neededRaw,
-            extMax: c.externalRawMax,
+            extMax: getExternalInputMax(c),
           };
         }
         if (insight.nudge && (!topNudge || insight.nudge.sgpaBoost > topNudge.sgpaBoost)) {

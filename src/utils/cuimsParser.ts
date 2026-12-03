@@ -256,6 +256,10 @@ export function parseCuimsText(
   const items: ParsedItem[] = [];
   const unmatchedLines: string[] = [];
 
+  if (courses.length > 0 && courses.every((course) => course.manualScoreEntry)) {
+    return { items, unmatchedLines, courseSummary: [], detectedUnloadedCourses: [] };
+  }
+
   // Track unloaded courses recognized from MASTER_CSE_CATALOG (for cross-class swapping discovery)
   const unloadedMap = new Map<
     string,
@@ -314,13 +318,17 @@ export function parseCuimsText(
       }
     }
 
+    if (currentCourse?.manualScoreEntry && !currentUnloadedKey) {
+      continue;
+    }
+
     // 3. Find matching component in target courses (either loaded or active unloaded catalog mock)
     const activeUnloadedEntry = currentUnloadedKey ? unloadedMap.get(currentUnloadedKey) || null : null;
     const searchCourses = activeUnloadedEntry
       ? [activeUnloadedEntry.mockCourse]
       : currentCourse
-      ? [currentCourse]
-      : courses;
+      ? currentCourse.manualScoreEntry ? [] : [currentCourse]
+      : courses.filter((course) => !course.manualScoreEntry);
 
     let matchedComponent: {
       course: Course;
@@ -348,7 +356,7 @@ export function parseCuimsText(
     // Fallback: If currentCourse was set but the component wasn't in it, search other loaded courses
     if (!matchedComponent && !activeUnloadedEntry && currentCourse && courses.length > 1) {
       for (const c of courses) {
-        if (c.id === currentCourse.id) continue;
+        if (c.id === currentCourse.id || c.manualScoreEntry) continue;
         for (const comp of c.components) {
           const m = matchComponentInLine(line, comp);
           if (m) {

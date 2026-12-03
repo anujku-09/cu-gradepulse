@@ -11,6 +11,10 @@ export const GRADE_POINTS: Record<GradeLevel, number> = {
   'F': 0,
 };
 
+export function getExternalInputMax(course: Course): number {
+  return course.manualScoreEntry ? course.externalWeightage : course.externalRawMax;
+}
+
 export const GRADE_COLORS: Record<GradeLevel | 'PENDING', { text: string; bg: string; border: string; glow: string; ring: string }> = {
   'A+': {
     text: 'text-emerald-400',
@@ -168,7 +172,7 @@ export function calculateCourseResult(course: Course, globalCutoffs: GradeCutoff
 
   for (const comp of course.components) {
     maxInternalWeightage += comp.weightage;
-    if (comp.rawMax > 0) {
+    if (!course.manualScoreEntry && comp.rawMax > 0) {
       if (comp.rawObtained > 0) {
         hasAnyInternalEntered = true;
       }
@@ -187,11 +191,14 @@ export function calculateCourseResult(course: Course, globalCutoffs: GradeCutoff
   }
 
   // Calculate Weighted External Score
+  const externalInputMax = getExternalInputMax(course);
   const hasExternalTargetEntered = course.externalTargetScore > 0;
-  const extRawClamped = Math.max(0, Math.min(course.externalTargetScore, course.externalRawMax));
-  const weightedExternal = course.externalRawMax > 0
-    ? (extRawClamped / course.externalRawMax) * course.externalWeightage
-    : 0;
+  const extInputClamped = Math.max(0, Math.min(course.externalTargetScore, externalInputMax));
+  const weightedExternal = course.manualScoreEntry
+    ? extInputClamped
+    : externalInputMax > 0
+      ? (extInputClamped / externalInputMax) * course.externalWeightage
+      : 0;
 
   const totalWeightedScore = Math.min(100, Math.round((totalWeightedInternal + weightedExternal) * 100) / 100);
 
@@ -224,7 +231,7 @@ export function calculateCourseResult(course: Course, globalCutoffs: GradeCutoff
       };
     }
 
-    if (course.externalWeightage <= 0 || course.externalRawMax <= 0) {
+    if (course.externalWeightage <= 0 || externalInputMax <= 0) {
       return {
         grade: tier,
         requiredExternalRaw: 0,
@@ -233,13 +240,15 @@ export function calculateCourseResult(course: Course, globalCutoffs: GradeCutoff
       };
     }
 
-    const rawNeeded = (neededFromExternal * course.externalRawMax) / course.externalWeightage;
+    const rawNeeded = course.manualScoreEntry
+      ? neededFromExternal
+      : (neededFromExternal * externalInputMax) / course.externalWeightage;
     const roundedRaw = Math.ceil(rawNeeded * 10) / 10;
 
     return {
       grade: tier,
       requiredExternalRaw: roundedRaw,
-      possible: roundedRaw <= course.externalRawMax,
+      possible: roundedRaw <= externalInputMax,
       alreadyAchieved: false,
     };
   });
@@ -415,7 +424,8 @@ export function getCourseExamInsight(
   totalGradedCredits?: number
 ): CourseExamInsight {
   const hasMarks = result.weightedInternalScore > 0 || result.weightedExternalScore > 0;
-  if (course.type === 'DirectGrade' || course.externalRawMax <= 0 || course.credits <= 0 || !hasMarks) {
+  const externalInputMax = getExternalInputMax(course);
+  if (course.type === 'DirectGrade' || externalInputMax <= 0 || course.credits <= 0 || !hasMarks) {
     return { passAlert: null, nudge: null, ceiling: null, isTopTier: false };
   }
 
@@ -427,11 +437,11 @@ export function getCourseExamInsight(
   if (passReq && !passReq.alreadyAchieved) {
     if (!passReq.possible) {
       passAlert = { possible: false, neededRaw: 0, urgent: true };
-    } else if (realGrade === 'F' || passReq.requiredExternalRaw >= course.externalRawMax * 0.35) {
+    } else if (realGrade === 'F' || passReq.requiredExternalRaw >= externalInputMax * 0.35) {
       passAlert = {
         possible: true,
         neededRaw: passReq.requiredExternalRaw,
-        urgent: realGrade === 'F' || passReq.requiredExternalRaw >= course.externalRawMax * 0.5,
+        urgent: realGrade === 'F' || passReq.requiredExternalRaw >= externalInputMax * 0.5,
       };
     }
   }

@@ -19,7 +19,7 @@ import {
   MoreHorizontal,
 } from 'lucide-react';
 import { Course, CourseResult, GradeLevel, CourseType } from '../types';
-import { GRADE_COLORS, GRADE_POINTS, getCourseExamInsight } from '../utils/gradeCalculations';
+import { GRADE_COLORS, GRADE_POINTS, getCourseExamInsight, getExternalInputMax } from '../utils/gradeCalculations';
 import { CourseRegexPasteBox } from './CourseRegexPasteBox';
 
 interface CourseBentoCardProps {
@@ -90,6 +90,7 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
   const gradePills: GradeLevel[] = ['A+', 'A', 'B+', 'B', 'C+', 'C', 'F'];
   const lockGradePills: GradeLevel[] = ['A+', 'A', 'B+', 'B', 'C+', 'C', 'D', 'F'];
   const examInsight = getCourseExamInsight(course, result, totalGradedCredits);
+  const externalInputMax = getExternalInputMax(course);
 
   const attendanceComp = course.components.find(
     (c) => c.category === 'Attendance' || c.name.toLowerCase().includes('attendance')
@@ -217,7 +218,7 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
         {/* 3. Clean Essential Action Toolbar (Paste, Att, ••• More) */}
         <div className="mt-2 p-1 rounded-xl bg-obsidian-950/60 border border-white/[0.08] flex items-center justify-between gap-1.5 text-[10px] font-mono">
           <div className="flex items-center gap-1 min-w-0">
-            {course.type !== 'DirectGrade' && (
+            {course.type !== 'DirectGrade' && !course.manualScoreEntry && (
               <button
                 type="button"
                 onClick={() => setShowRegexBox(!showRegexBox)}
@@ -233,7 +234,7 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
               </button>
             )}
 
-            {attendanceComp && course.type !== 'DirectGrade' && (
+            {attendanceComp && course.type !== 'DirectGrade' && !course.manualScoreEntry && (
               <button
                 type="button"
                 onClick={() => {
@@ -364,7 +365,7 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
         )}
 
         {/* Inline Paste CUIMS Box */}
-        {showRegexBox && (
+        {showRegexBox && !course.manualScoreEntry && (
           <div className="mt-2.5">
             <CourseRegexPasteBox
               course={course}
@@ -390,7 +391,7 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
                 <div className="flex items-center gap-1.5">
                   <Edit3 className="w-3 h-3 text-cyan-400 flex-shrink-0" />
                   <span className="text-xs font-semibold text-slate-200 truncate">
-                    {course.directInternalOverride !== undefined ? 'Direct Internal' : 'Weighted Internal'}
+                    {course.manualScoreEntry ? 'Manual Internal Total' : course.directInternalOverride !== undefined ? 'Direct Internal' : 'Weighted Internal'}
                   </span>
                   {weightedInternalScore > 0 && (
                     <span className="text-[10px] font-mono text-cyan-400 font-bold">
@@ -438,6 +439,8 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
               </div>
             </div>
 
+            {!course.manualScoreEntry && (
+            <>
             {/* Collapsible Raw Marks Bar + Quick Fill */}
             <div className="pt-1.5 border-t border-white/5 flex items-center justify-between gap-2">
               <button
@@ -537,6 +540,8 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
                 })}
               </div>
             )}
+            </>
+            )}
           </div>
         )}
 
@@ -575,7 +580,7 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
       {/* ============================================================== */}
       <div className="mt-3 pt-2.5 border-t border-white/[0.08] space-y-2">
         {course.type !== 'DirectGrade' && (
-          course.type === 'ContinuousEvaluation' || course.externalRawMax === 0 ? (
+          course.type === 'ContinuousEvaluation' || externalInputMax === 0 ? (
             <div className="p-2.5 rounded-xl bg-emerald-950/25 border border-emerald-500/25 text-xs flex items-center justify-between gap-2">
               <span className="flex items-center gap-1.5 text-emerald-300 font-semibold">
                 <CheckCircle className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
@@ -598,7 +603,7 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
                   <input
                     type="number"
                     min="0"
-                    max={course.externalRawMax}
+                    max={externalInputMax}
                     step="0.5"
                     value={course.externalTargetScore === 0 ? '' : course.externalTargetScore}
                     onChange={(e) => {
@@ -609,7 +614,7 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
                     aria-label={`External target score for ${course.code}`}
                     className="w-14 px-1.5 py-1 rounded-lg text-center num-input text-xs font-bold text-indigo-300 bg-obsidian-950/90 border border-indigo-500/30 focus:border-indigo-400 outline-none min-h-[32px]"
                   />
-                  <span className="text-slate-400 text-[11px] whitespace-nowrap">/ {course.externalRawMax}</span>
+                  <span className="text-slate-400 text-[11px] whitespace-nowrap">/ {externalInputMax}{course.manualScoreEntry ? ' wt' : ''}</span>
                 </div>
               </div>
 
@@ -617,7 +622,7 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
               <input
                 type="range"
                 min="0"
-                max={course.externalRawMax}
+                max={externalInputMax}
                 step="0.5"
                 value={course.externalTargetScore}
                 onChange={(e) => onUpdateExternal(course.id, parseFloat(e.target.value) || 0)}
@@ -625,7 +630,7 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
                 className="w-full h-2 bg-obsidian-800 rounded-lg slider-tactile appearance-none border border-white/10 cursor-pointer"
               />
               {/* Separate the NEP hybrid practical end-term score from theory external marks. */}
-              {extPracComp && (
+              {extPracComp && !course.manualScoreEntry && (
                 <div className="pt-2 border-t border-white/[0.06] space-y-1">
                   <div className="flex items-center justify-between text-xs gap-2">
                     <span className="text-purple-300 font-semibold truncate">
@@ -686,7 +691,7 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
                               ? 'bg-cyan-500/20 text-cyan-200 border-cyan-400/60'
                               : 'bg-obsidian-900 text-slate-300 border-white/10 hover:border-cyan-500/40 hover:text-cyan-300'
                           }`}
-                          title={t.alreadyAchieved ? `${t.grade} secured` : `Set External to ${t.requiredExternalRaw}/${course.externalRawMax}`}
+                          title={t.alreadyAchieved ? `${t.grade} secured` : `Set External to ${t.requiredExternalRaw}/${externalInputMax}`}
                         >
                           {t.grade} {t.alreadyAchieved ? '✓' : t.requiredExternalRaw}
                         </button>
@@ -718,14 +723,14 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
                   >
                     <span className="flex items-center gap-1 truncate">
                       <AlertTriangle className="w-3 h-3 flex-shrink-0" />
-                      <span>Need {examInsight.passAlert.neededRaw}/{course.externalRawMax} to pass</span>
+                      <span>Need {examInsight.passAlert.neededRaw}/{externalInputMax}{course.manualScoreEntry ? ' wt' : ''} to pass</span>
                     </span>
                     <span className="text-[9px] uppercase tracking-wider opacity-80 flex-shrink-0">Tap</span>
                   </button>
                 ) : (
                   <div className="w-full px-2 py-1 rounded-lg bg-rose-950/60 border border-rose-500/45 text-rose-200 text-[10px] font-mono font-semibold flex items-center gap-1">
                     <AlertTriangle className="w-3 h-3 text-rose-400 flex-shrink-0" />
-                    <span>Red zone: Even {course.externalRawMax}/{course.externalRawMax} stays &lt; 40</span>
+                    <span>Red zone: Even {externalInputMax}/{externalInputMax} stays &lt; 40</span>
                   </div>
                 )
               ) : examInsight.nudge ? (
@@ -748,7 +753,7 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
                 </button>
               ) : examInsight.ceiling ? (
                 <div className="w-full px-2 py-1 rounded-lg bg-amber-950/35 border border-amber-500/30 text-[10px] font-mono text-amber-200 flex items-center gap-1 truncate">
-                  <span>Max {examInsight.ceiling.maxGrade} • Even {course.externalRawMax}/{course.externalRawMax} stays {examInsight.ceiling.maxGrade}</span>
+                  <span>Max {examInsight.ceiling.maxGrade} • Even {externalInputMax}/{externalInputMax} stays {examInsight.ceiling.maxGrade}</span>
                 </div>
               ) : examInsight.isTopTier ? (
                 <div className="w-full px-2 py-1 rounded-lg bg-emerald-950/35 border border-emerald-500/30 text-[10px] font-mono text-emerald-300 flex items-center gap-1">
