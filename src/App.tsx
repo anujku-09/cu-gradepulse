@@ -14,7 +14,8 @@ import {
   BookOpen,
   Search,
   ExternalLink,
-  X
+  X,
+  TrendingUp
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -35,7 +36,8 @@ import {
   createCourseFromCatalog,
   getActiveBatches,
   getCoursesForSemester,
-  getDefaultBatchForSemester
+  getDefaultBatchForSemester,
+  getDefaultPreviousCredits
 } from './data/cseCatalog';
 import { DetectedUnloadedCourse } from './utils/cuimsParser';
 import { CURVE_PRESETS, calculateSemester, calculateCgpaForecast } from './utils/gradeCalculations';
@@ -343,6 +345,10 @@ export const App: React.FC = () => {
     setBatchYear(resolvedBatch);
     setFilterGroup('ALL');
     setSearchQuery('');
+    setCgpaPrefs(prev => ({
+      previousCgpa: newSem === 1 ? 0 : (prev.previousCgpa > 0 ? prev.previousCgpa : 8.25),
+      previousCredits: getDefaultPreviousCredits(newSem),
+    }));
     const trackForSem = newSem === 5 ? currentTrackId : 'general';
     setCourses(getCoursesForSemester(newSem, resolvedBatch, trackForSem, false));
   }, [currentTrackId]);
@@ -594,18 +600,28 @@ export const App: React.FC = () => {
             </span>
           </div>
 
-          <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
+          <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto flex-wrap">
             <span className="text-[11px] font-mono text-slate-400 sm:hidden">
               {calculation.totalGradedCredits.toFixed(1)} Graded Credits
             </span>
-            <button
-              type="button"
-              onClick={() => setIsAddSubjectModalOpen(true)}
-              className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-900/50 to-violet-900/50 hover:from-indigo-800/60 hover:to-violet-800/60 text-indigo-200 border border-indigo-500/30 text-xs font-semibold flex items-center gap-1.5 transition-all shadow-[0_0_10px_rgba(99,102,241,0.15)] min-h-[36px]"
-            >
-              <Plus className="w-3.5 h-3.5 text-indigo-400" />
-              <span>Add Subject</span>
-            </button>
+            <div className="flex items-center gap-2 ml-auto sm:ml-0">
+              <button
+                type="button"
+                onClick={() => setIsForecasterOpen(true)}
+                className="px-3 py-1.5 rounded-xl bg-emerald-950/60 hover:bg-emerald-900/70 text-emerald-200 border border-emerald-500/35 text-xs font-semibold flex items-center gap-1.5 transition-all shadow-[0_0_10px_rgba(16,185,129,0.15)] min-h-[36px] active:scale-95"
+              >
+                <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
+                <span>CGPA Forecaster</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsAddSubjectModalOpen(true)}
+                className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-900/50 to-violet-900/50 hover:from-indigo-800/60 hover:to-violet-800/60 text-indigo-200 border border-indigo-500/30 text-xs font-semibold flex items-center gap-1.5 transition-all shadow-[0_0_10px_rgba(99,102,241,0.15)] min-h-[36px] active:scale-95"
+              >
+                <Plus className="w-3.5 h-3.5 text-indigo-400" />
+                <span>Add Subject</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -857,6 +873,7 @@ export const App: React.FC = () => {
         <CgpaForecasterModal
           currentSgpa={calculation.sgpa}
           semesterCredits={calculation.totalGradedCredits}
+          currentSemester={currentSemester}
           isOpen={isForecasterOpen}
           onClose={() => setIsForecasterOpen(false)}
           previousCgpa={cgpaPrefs.previousCgpa}

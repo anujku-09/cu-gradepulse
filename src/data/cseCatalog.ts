@@ -47,6 +47,23 @@ export const SEMESTER_METADATA: Record<SemesterId, SemesterMetaInfo> = {
 };
 
 /**
+ * Default cumulative completed credits prior to the given semester.
+ * Preserves 76 credits for Semester 5 (Batch '24) while using curriculum totals for all others.
+ */
+export function getDefaultPreviousCredits(semester: SemesterId): number {
+  switch (semester) {
+    case 1: return 0;
+    case 2: return 21;
+    case 3: return 44;
+    case 4: return 66;
+    case 5: return 76;
+    case 6: return 99;
+    case 7: return 124;
+    case 8: return 141;
+  }
+}
+
+/**
  * Academic Session Year & Automatic Batch Resolution
  * Academic session runs July (month >= 6) through June of the following year:
  * - Sem 1 & 2 -> Academic Start Year (e.g., Batch '26 in 2026-27, '27 in 2027-28)
