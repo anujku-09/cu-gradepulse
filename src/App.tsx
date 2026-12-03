@@ -43,7 +43,6 @@ import { CURVE_PRESETS, calculateSemester, calculateCgpaForecast } from './utils
 
 import { Navbar } from './components/Navbar';
 import { MissionControlHeader } from './components/MissionControlHeader';
-import { QuickStartGuide } from './components/QuickStartGuide';
 import { CourseBentoCard } from './components/CourseBentoCard';
 import { CourseDetailModal } from './components/CourseDetailModal';
 import { CgpaForecasterModal } from './components/CgpaForecasterModal';
@@ -543,17 +542,6 @@ export const App: React.FC = () => {
           currentSemester={currentSemester}
           batchYear={batchYear}
           onOpenForecaster={() => setIsForecasterOpen(true)}
-        />
-
-        {/* Quick Start & Mode Banner */}
-        <QuickStartGuide
-          isDetailedView={isDetailedView}
-          onToggleDetailedView={() => setIsDetailedView(prev => !prev)}
-          onStartBlank={handleStartBlank}
-          onLoadSample={handleLoadSample}
-          onOpenPasteModal={() => setIsPasteModalOpen(true)}
-          onOpenWizard={handleOpenWizard}
-          onClaimAllAttendance={handleClaimAllAttendance}
         />
 
         {/* Batch, Semester, Cohort Track Quick Bar & Add Subject */}
