@@ -55,6 +55,8 @@ interface SemesterSetupWizardProps {
   currentTrackId: CohortTrackId;
   batchYear?: BatchYear;
   currentSemester?: SemesterId;
+  hasPickedSemester?: boolean;
+  onChangeSemesterPrompt?: () => void;
   onSelectBatch?: (batch: BatchYear) => void;
   onSelectSemester?: (sem: SemesterId) => void;
   onSelectTrack: (trackId: CohortTrackId) => void;
@@ -92,6 +94,8 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
   currentTrackId,
   batchYear = '24',
   currentSemester = 5,
+  hasPickedSemester = true,
+  onChangeSemesterPrompt,
   onSelectBatch,
   onSelectSemester,
   onSelectTrack,
@@ -132,6 +136,9 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
   const [singleSubjectTab, setSingleSubjectTab] = useState<'summary' | 'breakdown'>('summary');
   const [snapFeedback, setSnapFeedback] = useState<string | null>(null);
   const [showTrackGrid, setShowTrackGrid] = useState(false);
+  const [yearFilterBatch, setYearFilterBatch] = useState<BatchYear | 'all'>('all');
+
+  const isSemEntryGate = currentStep === 0 && !hasPickedSemester;
 
   const isCourseEntered = (c: Course, res?: CourseResult) =>
     c.type === 'DirectGrade'
@@ -356,26 +363,32 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
               <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-cyan-500/20 via-indigo-500/20 to-violet-500/20 border border-cyan-500/30 flex items-center justify-center shadow-[0_0_10px_rgba(6,182,212,0.3)] flex-shrink-0">
                 <Sparkles className="w-3 h-3 text-cyan-400" />
               </div>
-              <select
-                value={currentStep}
-                onChange={(e) => handleJumpToStep(parseInt(e.target.value))}
-                className="bg-obsidian-850 text-xs font-bold text-white rounded-lg px-2 py-1 border border-white/10 focus:border-cyan-400 focus:outline-none cursor-pointer min-w-0 flex-1 max-w-[210px] min-[390px]:max-w-[250px] truncate"
-                title="Jump directly to any subject"
-              >
-                <option value={0}>🏠 Subject Hub (All Subjects)</option>
-                {orderedCourses.map((c, idx) => {
-                  const stepNum = idx + 1;
-                  const res = results[c.id];
-                  const entered = isCourseEntered(c, res);
-                  const gradeBadge = entered && res?.predictedGrade ? `[${res.predictedGrade}]` : '';
-                  return (
-                    <option key={c.id} value={stepNum}>
-                      {stepNum}. {c.code} {gradeBadge}
-                    </option>
-                  );
-                })}
-                <option value={celebrationStep}>🎉 Done: Flight Plan</option>
-              </select>
+              {isSemEntryGate ? (
+                <span className="text-xs font-bold text-slate-100 truncate">
+                  Select Your Semester (1–8)
+                </span>
+              ) : (
+                <select
+                  value={currentStep}
+                  onChange={(e) => handleJumpToStep(parseInt(e.target.value))}
+                  className="bg-obsidian-850 text-xs font-bold text-white rounded-lg px-2 py-1 border border-white/10 focus:border-cyan-400 focus:outline-none cursor-pointer min-w-0 flex-1 max-w-[210px] min-[390px]:max-w-[250px] truncate"
+                  title="Jump directly to any subject"
+                >
+                  <option value={0}>🏠 Subject Hub (All Subjects)</option>
+                  {orderedCourses.map((c, idx) => {
+                    const stepNum = idx + 1;
+                    const res = results[c.id];
+                    const entered = isCourseEntered(c, res);
+                    const gradeBadge = entered && res?.predictedGrade ? `[${res.predictedGrade}]` : '';
+                    return (
+                      <option key={c.id} value={stepNum}>
+                        {stepNum}. {c.code} {gradeBadge}
+                      </option>
+                    );
+                  })}
+                  <option value={celebrationStep}>🎉 Done: Flight Plan</option>
+                </select>
+              )}
             </div>
 
             {/* Right: Live SGPA + Exit */}
@@ -413,10 +426,12 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
           {/* Step Helper Status */}
           <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 px-0.5">
             <span className="text-cyan-300 font-bold">
-              {currentStep === 0 ? 'Subject Hub' : currentStep === celebrationStep ? 'Summary' : `Subject ${currentStep} of ${totalCourseSteps}`}
+              {isSemEntryGate ? 'Step 1: Choose Semester' : currentStep === 0 ? 'Subject Hub' : currentStep === celebrationStep ? 'Summary' : `Subject ${currentStep} of ${totalCourseSteps}`}
             </span>
             <span className="text-slate-400 truncate max-w-[160px] text-right">
-              {currentStep === 0
+              {isSemEntryGate
+                ? 'All Semesters (1–8)'
+                : currentStep === 0
                 ? (currentSemester === 5 ? currentTrack.name : `${semMeta.title} • '${batchYear}`)
                 : currentStep === celebrationStep
                 ? 'Ready'
@@ -434,29 +449,35 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
               <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
             </div>
 
-            {/* Jump To Dropdown (Instant Subject Switcher) */}
-            <div className="flex items-center gap-1 min-w-0">
-              <select
-                value={currentStep}
-                onChange={(e) => handleJumpToStep(parseInt(e.target.value))}
-                className="bg-obsidian-850 text-xs sm:text-sm font-bold text-white rounded-lg px-2 py-1 border border-white/10 focus:border-cyan-400 focus:outline-none cursor-pointer max-w-[140px] xs:max-w-[200px] sm:max-w-[280px] truncate"
-                title="Jump directly to any subject"
-              >
-                <option value={0}>🏠 Subject Hub (All Subjects)</option>
-                {orderedCourses.map((c, idx) => {
-                  const stepNum = idx + 1;
-                  const res = results[c.id];
-                  const entered = isCourseEntered(c, res);
-                  const gradeBadge = entered && res?.predictedGrade ? `[Grade ${res.predictedGrade}]` : '';
-                  return (
-                    <option key={c.id} value={stepNum}>
-                      {stepNum}. {c.code} - {c.name.slice(0, 16)} {gradeBadge}
-                    </option>
-                  );
-                })}
-                <option value={celebrationStep}>🎉 Done: Flight Plan</option>
-              </select>
-            </div>
+            {isSemEntryGate ? (
+              <span className="text-xs sm:text-sm font-bold text-slate-100 truncate">
+                CU GradePulse • Select Your Semester (1–8)
+              </span>
+            ) : (
+              /* Jump To Dropdown (Instant Subject Switcher) */
+              <div className="flex items-center gap-1 min-w-0">
+                <select
+                  value={currentStep}
+                  onChange={(e) => handleJumpToStep(parseInt(e.target.value))}
+                  className="bg-obsidian-850 text-xs sm:text-sm font-bold text-white rounded-lg px-2 py-1 border border-white/10 focus:border-cyan-400 focus:outline-none cursor-pointer max-w-[140px] sm:max-w-[280px] truncate"
+                  title="Jump directly to any subject"
+                >
+                  <option value={0}>🏠 Subject Hub (All Subjects)</option>
+                  {orderedCourses.map((c, idx) => {
+                    const stepNum = idx + 1;
+                    const res = results[c.id];
+                    const entered = isCourseEntered(c, res);
+                    const gradeBadge = entered && res?.predictedGrade ? `[Grade ${res.predictedGrade}]` : '';
+                    return (
+                      <option key={c.id} value={stepNum}>
+                        {stepNum}. {c.code} - {c.name.slice(0, 16)} {gradeBadge}
+                      </option>
+                    );
+                  })}
+                  <option value={celebrationStep}>🎉 Done: Flight Plan</option>
+                </select>
+              </div>
+            )}
           </div>
 
           {/* Right: Cutoff + SGPA + Exit */}
@@ -517,44 +538,46 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
           />
         </div>
 
-        {/* Step Navigation Dots (Desktop Only - hidden sm:flex) */}
-        <div className="hidden sm:flex w-full max-w-4xl mx-auto items-center justify-center gap-1 overflow-x-auto no-scrollbar py-0.5">
-          {Array.from({ length: celebrationStep + 1 }, (_, i) => {
-            const isCompleted = i < currentStep;
-            const isCurrent = i === currentStep;
-            const course = i >= 1 && i <= totalCourseSteps ? orderedCourses[i - 1] : null;
-            const res = course ? results[course.id] : null;
-            const label = i === 0
-              ? 'All Subjects'
-              : i === celebrationStep
-              ? 'Summary'
-              : course?.code.startsWith('PE-')
-              ? course.code
-              : (course?.code.split('-')[1] || course?.code.slice(0, 6));
+        {/* Step Navigation Dots (Desktop Only - hidden on initial universal semester picker) */}
+        {!isSemEntryGate && (
+          <div className="hidden sm:flex w-full max-w-4xl mx-auto items-center justify-center gap-1 overflow-x-auto no-scrollbar py-0.5">
+            {Array.from({ length: celebrationStep + 1 }, (_, i) => {
+              const isCompleted = i < currentStep;
+              const isCurrent = i === currentStep;
+              const course = i >= 1 && i <= totalCourseSteps ? orderedCourses[i - 1] : null;
+              const res = course ? results[course.id] : null;
+              const label = i === 0
+                ? 'All Subjects'
+                : i === celebrationStep
+                ? 'Summary'
+                : course?.code.startsWith('PE-')
+                ? course.code
+                : (course?.code.split('-')[1] || course?.code.slice(0, 6));
 
-            return (
-              <button
-                key={i}
-                onClick={() => handleJumpToStep(i)}
-                className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono transition-all flex-shrink-0 border ${
-                  isCurrent
-                    ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400/60 font-bold shadow-[0_0_10px_rgba(6,182,212,0.3)] ring-1 ring-cyan-400/30'
-                    : isCompleted
-                    ? 'bg-obsidian-900 text-slate-300 border-white/10 hover:text-white'
-                    : 'bg-obsidian-900/60 text-slate-500 border-white/5 hover:text-slate-400'
-                }`}
-              >
-                <span>{label}</span>
-                {course && isCourseEntered(course, res ?? undefined) && res?.predictedGrade && (
-                  <span className={`text-[9px] font-bold ${res.isBacklog ? 'text-rose-400' : 'text-cyan-400'}`}>
-                    {res.predictedGrade}
-                  </span>
-                )}
-                {isCompleted && <Check className="w-2.5 h-2.5 text-emerald-400" />}
-              </button>
-            );
-          })}
-        </div>
+              return (
+                <button
+                  key={i}
+                  onClick={() => handleJumpToStep(i)}
+                  className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono transition-all flex-shrink-0 border ${
+                    isCurrent
+                      ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400/60 font-bold shadow-[0_0_10px_rgba(6,182,212,0.3)] ring-1 ring-cyan-400/30'
+                      : isCompleted
+                      ? 'bg-obsidian-900 text-slate-300 border-white/10 hover:text-white'
+                      : 'bg-obsidian-900/60 text-slate-500 border-white/5 hover:text-slate-400'
+                  }`}
+                >
+                  <span>{label}</span>
+                  {course && isCourseEntered(course, res ?? undefined) && res?.predictedGrade && (
+                    <span className={`text-[9px] font-bold ${res.isBacklog ? 'text-rose-400' : 'text-cyan-400'}`}>
+                      {res.predictedGrade}
+                    </span>
+                  )}
+                  {isCompleted && <Check className="w-2.5 h-2.5 text-emerald-400" />}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* ============================================================== */}
@@ -566,7 +589,113 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
           {/* ============================================================ */}
           {/* CARD 0: BATCH TRACK MODE (MNG VS GRADED)                     */}
           {/* ============================================================ */}
-          {currentStep === 0 && (
+          {currentStep === 0 && isSemEntryGate && (
+            <motion.div
+              key="step-0-gate"
+              custom={direction}
+              variants={slideVariants}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              className="glass-card rounded-2xl p-4 sm:p-6 border border-white/15 shadow-2xl relative overflow-hidden"
+            >
+              <div className="absolute top-0 right-0 w-72 h-72 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
+
+              <div className="text-center space-y-1.5 mb-5">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-cyan-950/80 text-cyan-300 border border-cyan-800/60">
+                  <GraduationCap className="w-3.5 h-3.5" />
+                  CU BE CSE • Academic Simulator (Semesters 1–8)
+                </span>
+                <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+                  Which Semester Are You In?
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-400 max-w-lg mx-auto">
+                  Choose your Batch Year or Semester below to load exact CU subjects, weightages &amp; cutoffs.
+                </p>
+              </div>
+
+              {/* Optional Academic Year Filter Pills */}
+              <div className="flex items-center justify-center flex-wrap gap-1.5 mb-4">
+                <button
+                  type="button"
+                  onClick={() => setYearFilterBatch('all')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold border transition-all ${
+                    yearFilterBatch === 'all'
+                      ? 'bg-cyan-500/20 text-cyan-200 border-cyan-400/60'
+                      : 'bg-obsidian-900 text-slate-400 border-white/10 hover:text-white'
+                  }`}
+                >
+                  All Semesters (1–8)
+                </button>
+                {getActiveBatches().map((b) => {
+                  const active = yearFilterBatch === b;
+                  return (
+                    <button
+                      key={b}
+                      type="button"
+                      onClick={() => setYearFilterBatch(active ? 'all' : b)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold border transition-all ${
+                        active
+                          ? 'bg-indigo-500/25 text-cyan-200 border-cyan-400/60'
+                          : 'bg-obsidian-900 text-slate-400 border-white/10 hover:text-white'
+                      }`}
+                    >
+                      &apos;{b} ({batchYearLabel[b] || 'CSE'})
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Neutral 8-Semester Cards Grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 mb-4">
+                {([1, 2, 3, 4, 5, 6, 7, 8] as SemesterId[])
+                  .filter((s) => yearFilterBatch === 'all' || getDefaultBatchForSemester(s) === yearFilterBatch)
+                  .map((s) => {
+                    const meta = SEMESTER_METADATA[s];
+                    const autoBatch = getDefaultBatchForSemester(s);
+                    const yrTag = batchYearLabel[autoBatch] || '';
+                    return (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => {
+                          setYearFilterBatch('all');
+                          onSelectSemester?.(s);
+                        }}
+                        className="group p-3 sm:p-3.5 rounded-2xl bg-obsidian-900/90 hover:bg-obsidian-850 border border-white/10 hover:border-cyan-400/60 text-left transition-all flex flex-col justify-between gap-2 min-h-[104px] active:scale-[0.98] touch-manipulation shadow-sm hover:shadow-[0_0_20px_rgba(6,182,212,0.18)]"
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-sm sm:text-base font-extrabold text-white group-hover:text-cyan-300 transition-colors">
+                            Sem {s}
+                          </span>
+                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-white/[0.06] text-cyan-300 border border-white/10">
+                            &apos;{autoBatch} • {yrTag}
+                          </span>
+                        </div>
+
+                        <p className="text-[11px] text-slate-400 leading-snug line-clamp-2">
+                          {meta.subtitle}
+                        </p>
+
+                        <div className="flex items-center justify-between gap-1 pt-1 border-t border-white/5 text-[10px] font-mono">
+                          <span className="text-emerald-300 font-semibold">
+                            {meta.targetCredits} Cr
+                          </span>
+                          <span className="text-cyan-400 group-hover:translate-x-0.5 transition-transform flex items-center gap-0.5">
+                            {s === 5 ? '9 Tracks • Go' : 'Open'} →
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+              </div>
+            </motion.div>
+          )}
+
+          {/* ============================================================ */}
+          {/* CARD 0: PICKED SEMESTER SUBJECT HUB                          */}
+          {/* ============================================================ */}
+          {currentStep === 0 && !isSemEntryGate && (
             <motion.div
               key="step-0"
               custom={direction}
@@ -579,15 +708,26 @@ export const SemesterSetupWizard: React.FC<SemesterSetupWizardProps> = ({
               <div className="absolute top-0 right-0 w-64 h-64 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
               
               <div className="text-center space-y-1.5 mb-4">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-cyan-950/80 text-cyan-300 border border-cyan-800/60">
-                  <GraduationCap className="w-3.5 h-3.5" />
-                  CU BE CSE • All Semesters (1–8) • Batch &apos;{batchYear} ({batchYearLabel[batchYear] || 'CSE'})
-                </span>
+                <div className="flex items-center justify-center gap-2 flex-wrap">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-cyan-950/80 text-cyan-300 border border-cyan-800/60">
+                    <GraduationCap className="w-3.5 h-3.5" />
+                    CU BE CSE • Batch &apos;{batchYear} ({batchYearLabel[batchYear] || 'CSE'}) • {semMeta.title}
+                  </span>
+                  {onChangeSemesterPrompt && (
+                    <button
+                      type="button"
+                      onClick={onChangeSemesterPrompt}
+                      className="px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold bg-obsidian-850 hover:bg-obsidian-800 text-slate-300 hover:text-cyan-300 border border-white/15 transition-colors"
+                    >
+                      ← Change Sem
+                    </button>
+                  )}
+                </div>
                 <h2 className="text-lg sm:text-2xl font-extrabold text-white tracking-tight">
                   {semMeta.title} Quick Subject Hub
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-400 max-w-lg mx-auto">
-                  Select your Batch &amp; Semester, tap any subject to enter marks, or jump to Dashboard.
+                  Tap any subject to enter marks, or jump straight to Dashboard.
                 </p>
               </div>
 

@@ -70,12 +70,13 @@ export const App: React.FC = () => {
     } catch (e) {}
   }, []);
 
-  // 1. Course, Batch, Semester & Track State (Auto-resolves Batch from Academic Session; Sem 5 -> '24 in 2026-27)
+  // 1. Course, Batch, Semester & Track State (Neutral initial Sem 1 until user picks Semester 1-8 on entry screen)
   const activeBatches = useMemo(() => getActiveBatches(), []);
-  const [currentSemester, setCurrentSemester] = useState<SemesterId>(5);
-  const [batchYear, setBatchYear] = useState<BatchYear>(() => getDefaultBatchForSemester(5));
+  const [hasPickedSemester, setHasPickedSemester] = useState<boolean>(false);
+  const [currentSemester, setCurrentSemester] = useState<SemesterId>(1);
+  const [batchYear, setBatchYear] = useState<BatchYear>(() => getDefaultBatchForSemester(1));
   const [courses, setCourses] = useState<Course[]>(() =>
-    getCoursesForSemester(5, getDefaultBatchForSemester(5), 'general', false)
+    getCoursesForSemester(1, getDefaultBatchForSemester(1), 'general', false)
   );
   const [currentTrackId, setCurrentTrackId] = useState<CohortTrackId>('general');
 
@@ -92,10 +93,10 @@ export const App: React.FC = () => {
     }
   }, [curveMode]);
 
-  // 4. CGPA Forecaster Preferences (Previous CGPA & Credits)
+  // 4. CGPA Forecaster Preferences (Previous CGPA & Credits synced on semester change)
   const [cgpaPrefs, setCgpaPrefs] = useState<{ previousCgpa: number; previousCredits: number }>({
-    previousCgpa: 8.25,
-    previousCredits: 76.0
+    previousCgpa: 0,
+    previousCredits: 0
   });
 
   // 5. Modal Dialog States
@@ -350,6 +351,7 @@ export const App: React.FC = () => {
 
   const handleSelectSemester = useCallback((newSem: SemesterId) => {
     const resolvedBatch = getDefaultBatchForSemester(newSem);
+    setHasPickedSemester(true);
     setCurrentSemester(newSem);
     setBatchYear(resolvedBatch);
     setFilterGroup('ALL');
@@ -430,6 +432,7 @@ export const App: React.FC = () => {
   }, [currentSemester]);
 
   const handleCompleteWizard = useCallback(() => {
+    setHasPickedSemester(true);
     setIsSetupWizardOpen(false);
     setShowFlightPlanBanner(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -823,6 +826,8 @@ export const App: React.FC = () => {
           currentTrackId={currentTrackId}
           batchYear={batchYear}
           currentSemester={currentSemester}
+          hasPickedSemester={hasPickedSemester}
+          onChangeSemesterPrompt={() => setHasPickedSemester(false)}
           onSelectBatch={handleSelectBatch}
           onSelectSemester={handleSelectSemester}
           onSelectTrack={handleSelectTrack}
