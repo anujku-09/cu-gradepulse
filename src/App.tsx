@@ -79,8 +79,8 @@ export const App: React.FC = () => {
   );
   const [currentTrackId, setCurrentTrackId] = useState<CohortTrackId>('general');
 
-  // 2. Color Theme (Clean Daylight Light default + 1-tap Night Slate Dark toggle)
-  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  // 2. Color Theme (Night Slate Dark default + 1-tap Clean Daylight Light toggle)
+  const [theme, setTheme] = useState<'light' | 'dark'>('dark');
   useEffect(() => {
     document.documentElement.classList.toggle('light', theme === 'light');
   }, [theme]);

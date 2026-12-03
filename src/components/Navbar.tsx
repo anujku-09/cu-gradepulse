@@ -57,7 +57,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenWizard,
   onOpenFeedback,
   globalHearts,
-  theme = 'light',
+  theme = 'dark',
   onToggleTheme,
   onResetAll,
 }) => {
