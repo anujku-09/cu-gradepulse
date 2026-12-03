@@ -21,6 +21,7 @@ import {
   Lock,
   Unlock,
   Settings2,
+  MoreHorizontal,
 } from 'lucide-react';
 import { Course, CourseResult, CurveMode, GradeCutoffs, GradeLevel } from '../../types';
 import {
@@ -95,6 +96,7 @@ export const WizardSubjectCard: React.FC<WizardSubjectCardProps> = ({
   const [showRegexBox, setShowRegexBox] = useState(false);
   const [showGradeUnlocker, setShowGradeUnlocker] = useState(false);
   const [showCutoffInspector, setShowCutoffInspector] = useState(false);
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [snapFeedback, setSnapFeedback] = useState<string | null>(null);
 
   const isLocked = !!course.lockedGrade && course.type !== 'DirectGrade';
@@ -143,11 +145,11 @@ export const WizardSubjectCard: React.FC<WizardSubjectCardProps> = ({
       initial="enter"
       animate="center"
       exit="exit"
-      className={`glass-card rounded-2xl p-2.5 sm:p-4 border shadow-2xl relative overflow-hidden ${
+      className={`glass-card rounded-2xl p-2.5 sm:p-4 border shadow-md relative overflow-hidden ${
         course.isExcluded
           ? 'border-white/10 opacity-85'
           : result.isBacklog
-          ? 'border-rose-500/50 shadow-[0_0_25px_rgba(239,68,68,0.22)]'
+          ? 'border-rose-500/45 shadow-sm'
           : activeTheme.border
       }`}
     >
@@ -189,7 +191,7 @@ export const WizardSubjectCard: React.FC<WizardSubjectCardProps> = ({
               </span>
             ) : isUnentered ? (
               <span className="px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-mono font-medium border border-white/10 bg-obsidian-850 text-slate-400 whitespace-nowrap">
-                Pending
+                Not entered
               </span>
             ) : (
               <div className="flex items-center gap-1.5">
@@ -211,88 +213,108 @@ export const WizardSubjectCard: React.FC<WizardSubjectCardProps> = ({
 
         <h3 className="font-bold text-slate-100 text-sm sm:text-lg leading-snug">{course.name}</h3>
 
-        {/* Single-Row Unified Action Toolbar */}
-        <div className="p-1 rounded-xl bg-obsidian-950/65 border border-white/[0.08] flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-mono">
+        {/* Clean 3-Action Toolbar (Paste, +Att, Manage) */}
+        <div className="p-1 rounded-xl bg-obsidian-950/60 border border-white/[0.08] flex items-center justify-between gap-1.5 text-[10px] sm:text-[11px] font-mono">
+          <div className="flex items-center gap-1 min-w-0">
+            {course.type !== 'DirectGrade' && (
+              <button
+                type="button"
+                onClick={() => setShowRegexBox(!showRegexBox)}
+                title="Paste copied marks from CUIMS"
+                className={`px-2.5 py-1 rounded-lg border transition-colors flex items-center gap-1 font-semibold whitespace-nowrap ${
+                  showRegexBox
+                    ? 'bg-cyan-950 text-cyan-300 border-cyan-500/40'
+                    : 'bg-obsidian-850 text-cyan-400 border-white/10 hover:border-cyan-500/40'
+                }`}
+              >
+                <ClipboardPaste className="w-3 h-3" />
+                <span>Paste Marks</span>
+              </button>
+            )}
+
+            {attendanceComp && course.type !== 'DirectGrade' && (
+              <button
+                type="button"
+                onClick={() => onToggleAttendance(course.id, !hasFullAttendance)}
+                title={`Claim full attendance (+${attendanceComp.rawMax})`}
+                className={`px-2 py-1 rounded-lg border transition-colors flex items-center gap-1 font-semibold whitespace-nowrap ${
+                  hasFullAttendance
+                    ? 'bg-emerald-950 text-emerald-300 border-emerald-500/40'
+                    : 'bg-obsidian-850 text-slate-300 border-white/10 hover:text-emerald-400'
+                }`}
+              >
+                <Check className="w-3 h-3" />
+                <span>{hasFullAttendance ? `+${attendanceComp.rawMax} Att` : '+Att'}</span>
+              </button>
+            )}
+          </div>
+
           <button
             type="button"
-            onClick={() => onToggleCourseExcluded(course.id)}
-            title={course.isExcluded ? 'Include in SGPA' : 'Exclude from SGPA'}
-            className={`px-2 py-1 rounded-lg font-bold flex items-center gap-1 transition-all whitespace-nowrap flex-shrink-0 ${
-              course.isExcluded
-                ? 'bg-rose-950/60 text-rose-300 border border-rose-500/35'
-                : 'bg-emerald-950/40 text-emerald-300 border border-emerald-500/25 hover:bg-emerald-900/50'
+            onClick={() => setShowMoreMenu((prev) => !prev)}
+            title="Swap subject, edit credits/scheme, or exclude from SGPA"
+            className={`px-2 py-1 rounded-lg border transition-colors flex items-center gap-1 font-semibold whitespace-nowrap flex-shrink-0 ${
+              showMoreMenu || course.isExcluded
+                ? 'bg-cyan-950 text-cyan-300 border-cyan-500/40'
+                : 'bg-obsidian-850 text-slate-300 border-white/10 hover:text-white'
             }`}
           >
-            {course.isExcluded ? (
-              <EyeOff className="w-3 h-3 text-rose-400" />
-            ) : (
-              <Check className="w-3 h-3 text-emerald-400" />
-            )}
-            <span>{course.isExcluded ? 'Excl' : 'SGPA'}</span>
+            <MoreHorizontal className="w-3.5 h-3.5" />
+            <span>{course.isExcluded ? 'Excluded' : 'Manage'}</span>
           </button>
-
-          {attendanceComp && course.type !== 'DirectGrade' && (
-            <button
-              type="button"
-              onClick={() => onToggleAttendance(course.id, !hasFullAttendance)}
-              title={`Toggle full attendance (+${attendanceComp.rawMax})`}
-              className={`px-2 py-1 rounded-lg border transition-all flex items-center gap-1 font-semibold whitespace-nowrap flex-shrink-0 ${
-                hasFullAttendance
-                  ? 'bg-emerald-950/70 text-emerald-300 border-emerald-500/45'
-                  : 'bg-obsidian-900 text-slate-400 border-white/10 hover:text-slate-200'
-              }`}
-            >
-              <Check className="w-3 h-3" />
-              <span>{hasFullAttendance ? `+${attendanceComp.rawMax}` : 'Att'}</span>
-            </button>
-          )}
-
-          {course.type !== 'DirectGrade' && (
-            <button
-              type="button"
-              onClick={() => setShowRegexBox(!showRegexBox)}
-              title="Paste CUIMS marks"
-              className={`px-2 py-1 rounded-lg border transition-all flex items-center gap-1 font-semibold whitespace-nowrap flex-shrink-0 ${
-                showRegexBox
-                  ? 'bg-cyan-950 text-cyan-200 border-cyan-500/50'
-                  : 'bg-obsidian-900 text-cyan-400 border-white/10 hover:border-cyan-500/40'
-              }`}
-            >
-              <ClipboardPaste className="w-3 h-3" />
-              <span>Paste</span>
-            </button>
-          )}
-
-          {onOpenSwapSubject && (
-            <button
-              type="button"
-              onClick={() => onOpenSwapSubject(course)}
-              title="Swap subject across classes/semesters"
-              className="px-2 py-1 rounded-lg font-semibold text-cyan-300 hover:text-white bg-cyan-950/35 hover:bg-cyan-900/50 border border-cyan-500/25 flex items-center gap-1 transition-colors whitespace-nowrap flex-shrink-0"
-            >
-              <ArrowLeftRight className="w-3 h-3 text-cyan-400" />
-              <span>Swap</span>
-            </button>
-          )}
-
-          {onOpenEditCourse && (
-            <button
-              type="button"
-              onClick={() => onOpenEditCourse(course)}
-              title="Configure code, credits, or scheme"
-              aria-label={`Configure ${course.code}`}
-              className="p-1.5 rounded-lg text-slate-300 hover:text-cyan-300 bg-obsidian-900 hover:bg-white/10 border border-white/10 transition-colors flex-shrink-0"
-            >
-              <Settings2 className="w-3.5 h-3.5" />
-            </button>
-          )}
         </div>
 
-        {/* Always-Visible Quick Grade-Lock Bar */}
+        {/* Progressive Utility Drawer (Swap, Edit Info, Exclude) */}
+        {showMoreMenu && (
+          <div className="p-1.5 rounded-xl bg-obsidian-950/75 border border-white/10 flex items-center justify-between gap-1 text-[10px] font-mono animate-fadeIn">
+            {onOpenSwapSubject && (
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenSwapSubject(course);
+                  setShowMoreMenu(false);
+                }}
+                className="flex-1 px-2 py-1 rounded-lg bg-obsidian-850 hover:bg-obsidian-800 text-slate-200 border border-white/10 flex items-center justify-center gap-1 transition-colors whitespace-nowrap"
+              >
+                <ArrowLeftRight className="w-3 h-3 text-cyan-400" />
+                <span>Swap</span>
+              </button>
+            )}
+
+            {onOpenEditCourse && (
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenEditCourse(course);
+                  setShowMoreMenu(false);
+                }}
+                className="flex-1 px-2 py-1 rounded-lg bg-obsidian-850 hover:bg-obsidian-800 text-slate-200 border border-white/10 flex items-center justify-center gap-1 transition-colors whitespace-nowrap"
+              >
+                <Settings2 className="w-3 h-3 text-indigo-400" />
+                <span>Edit Info</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => onToggleCourseExcluded(course.id)}
+              className={`flex-1 px-2 py-1 rounded-lg border flex items-center justify-center gap-1 font-semibold transition-colors whitespace-nowrap ${
+                course.isExcluded
+                  ? 'bg-emerald-950 text-emerald-300 border-emerald-500/35'
+                  : 'bg-rose-950/60 text-rose-300 border-rose-500/30'
+              }`}
+            >
+              {course.isExcluded ? <Check className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+              <span>{course.isExcluded ? 'Include' : 'Exclude'}</span>
+            </button>
+          </div>
+        )}
+
+        {/* Always-Visible Calm Guess-Grade Strip */}
         {!course.isExcluded && course.type !== 'DirectGrade' && onLockGrade && (
           <div
             className={`p-1.5 rounded-xl border space-y-1 transition-colors ${
-              isLocked ? 'bg-cyan-950/30 border-cyan-500/35' : 'bg-obsidian-950/60 border-white/[0.08]'
+              isLocked ? 'bg-cyan-950/35 border-cyan-500/35' : 'bg-obsidian-950/50 border-white/[0.08]'
             }`}
           >
             <div className="flex items-center justify-between px-0.5 text-[9px] sm:text-[10px] font-mono">
@@ -300,21 +322,21 @@ export const WizardSubjectCard: React.FC<WizardSubjectCardProps> = ({
                 <Lock className="w-2.5 h-2.5" />
                 <span>
                   {isLocked
-                    ? `Locked: ${course.lockedGrade} (${result.gradePoint} GP) • Marks saved`
-                    : 'Quick Grade Lock'}
+                    ? `Guessed: ${course.lockedGrade} (${result.gradePoint} GP)`
+                    : 'Guess Grade (Fast Preview)'}
                 </span>
               </span>
               {isLocked ? (
                 <button
                   type="button"
                   onClick={() => onLockGrade(course.id, undefined)}
-                  className="text-amber-300 hover:text-amber-200 font-bold flex items-center gap-0.5"
+                  className="text-amber-400 hover:text-amber-300 font-bold flex items-center gap-0.5"
                 >
                   <Unlock className="w-2.5 h-2.5" />
-                  <span>Unlock</span>
+                  <span>Reset</span>
                 </button>
               ) : (
-                <span className="text-slate-500">Tap to lock SGPA</span>
+                <span className="text-slate-500">Tap to preview SGPA</span>
               )}
             </div>
             <div className="grid grid-cols-8 gap-1">
@@ -328,8 +350,8 @@ export const WizardSubjectCard: React.FC<WizardSubjectCardProps> = ({
                     onClick={() => onLockGrade(course.id, active ? undefined : g)}
                     className={`py-1 rounded-md text-[10px] font-mono font-bold border transition-all active:scale-95 ${
                       active
-                        ? `${gTheme.bg} ${gTheme.border} ${gTheme.text} ring-1 ring-cyan-400/60`
-                        : 'bg-obsidian-900 text-slate-300 border-white/10 hover:border-cyan-500/40 hover:text-white'
+                        ? `${gTheme.bg} ${gTheme.border} ${gTheme.text} ring-1 ring-cyan-400/50`
+                        : 'bg-obsidian-850 text-slate-400 border-white/10 hover:border-cyan-500/40 hover:text-slate-200'
                     }`}
                   >
                     {g}
@@ -756,7 +778,7 @@ export const WizardSubjectCard: React.FC<WizardSubjectCardProps> = ({
                   <span className="flex items-center gap-1 truncate">
                     <Sparkles className="w-3 h-3 text-cyan-400 flex-shrink-0" />
                     <span className="truncate">
-                      Snapper (Max{' '}
+                      Targets (Max{' '}
                       {determineGrade(
                         Math.min(100, result.weightedInternalScore + result.maxExternalWeightage),
                         result.gradeCutoffs
@@ -874,7 +896,7 @@ export const WizardSubjectCard: React.FC<WizardSubjectCardProps> = ({
           <button
             type="button"
             onClick={onEnterMissionControl}
-            className="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white text-xs font-extrabold shadow-[0_0_15px_rgba(6,182,212,0.3)] flex items-center justify-center gap-1.5 active:scale-95 touch-manipulation"
+            className="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white text-xs font-extrabold shadow-sm flex items-center justify-center gap-1.5 active:scale-95 touch-manipulation transition-colors"
           >
             <span>Go to Dashboard</span>
             <ArrowRight className="w-4 h-4" />
@@ -910,7 +932,7 @@ export const WizardSubjectCard: React.FC<WizardSubjectCardProps> = ({
             <button
               type="button"
               onClick={onEnterMissionControl}
-              className="px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white text-xs font-bold shadow-[0_0_15px_rgba(6,182,212,0.3)] transition-all flex items-center gap-1.5 active:scale-95"
+              className="px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white text-xs font-bold shadow-sm transition-colors flex items-center gap-1.5 active:scale-95"
             >
               <span>Go to Dashboard</span>
               <ArrowRight className="w-4 h-4" />

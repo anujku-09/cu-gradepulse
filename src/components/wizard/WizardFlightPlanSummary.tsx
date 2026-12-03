@@ -293,7 +293,7 @@ export const WizardFlightPlanSummary: React.FC<WizardFlightPlanSummaryProps> = (
         <button
           type="button"
           onClick={onEnterMissionControl}
-          className="min-h-[42px] px-6 py-2 rounded-xl bg-gradient-to-r from-cyan-500 via-indigo-600 to-violet-600 hover:from-cyan-400 hover:to-indigo-500 text-white text-xs sm:text-sm font-extrabold shadow-[0_0_20px_rgba(6,182,212,0.35)] flex items-center justify-center gap-2 transition-all active:scale-95 touch-manipulation cursor-pointer whitespace-nowrap"
+          className="min-h-[42px] px-6 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white text-xs sm:text-sm font-extrabold shadow-sm flex items-center justify-center gap-2 transition-colors active:scale-95 touch-manipulation cursor-pointer whitespace-nowrap"
         >
           <Sparkles className="w-4 h-4 text-cyan-200" />
           <span>Open Dashboard</span>

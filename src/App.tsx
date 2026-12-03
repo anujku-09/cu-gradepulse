@@ -79,8 +79,16 @@ export const App: React.FC = () => {
   );
   const [currentTrackId, setCurrentTrackId] = useState<CohortTrackId>('general');
 
-  // 2. View Mode (Simple vs Detailed)
+  // 2. Color Theme (Clean Daylight Light default + 1-tap Night Slate Dark toggle)
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  useEffect(() => {
+    document.documentElement.classList.toggle('light', theme === 'light');
+  }, [theme]);
+
+  // 3. View Mode & Progressive Disclosure States
   const [isDetailedView, setIsDetailedView] = useState<boolean>(false);
+  const [showQuickGuide, setShowQuickGuide] = useState<boolean>(false);
+  const [showDashboardFilters, setShowDashboardFilters] = useState<boolean>(false);
 
   // 3. Global Curve Mode & Cutoffs (Defaults to standard 95+ CU curve)
   const [curveMode, setCurveMode] = useState<CurveMode>('standard');
@@ -506,6 +514,8 @@ export const App: React.FC = () => {
         onOpenWizard={handleOpenWizard}
         onOpenFeedback={() => setIsFeedbackOpen(true)}
         globalHearts={globalHearts}
+        theme={theme}
+        onToggleTheme={() => setTheme(prev => prev === 'light' ? 'dark' : 'light')}
         onResetAll={handleResetAll}
       />
 
@@ -514,29 +524,37 @@ export const App: React.FC = () => {
         
         {/* Welcome / Arrival Banner after Completing Setup Flow */}
 {showFlightPlanBanner && (
-          <div className="mb-3 sm:mb-5">
-            {/* MOBILE SLIM BAR (< 640px): Zero redundant SGPA/welcome fluff */}
-            <div className="sm:hidden px-3 py-2 rounded-xl bg-gradient-to-r from-cyan-950/70 to-indigo-950/70 border border-cyan-500/35 flex items-center justify-between gap-2">
+          <div className="mb-3 sm:mb-4">
+            {/* MOBILE SLIM BAR (< 640px) */}
+            <div className="sm:hidden px-3 py-2 rounded-xl bg-obsidian-850 border border-cyan-500/30 flex items-center justify-between gap-2 shadow-sm">
               <div className="flex items-center gap-2 min-w-0">
                 <Sparkles className="w-3.5 h-3.5 text-cyan-400 flex-shrink-0" />
                 <span className="text-xs font-bold text-white truncate">
-                  {SEMESTER_METADATA[currentSemester].title} Matrix Ready
+                  {SEMESTER_METADATA[currentSemester].title} Ready
                 </span>
               </div>
 
               <div className="flex items-center gap-1.5 flex-shrink-0">
                 <button
                   type="button"
-                  onClick={handleOpenWizard}
-                  className="px-2.5 py-1 rounded-lg bg-obsidian-900/90 hover:bg-obsidian-850 text-[11px] font-semibold text-cyan-300 border border-cyan-500/30 min-h-[32px] touch-manipulation"
+                  onClick={() => setShowQuickGuide(prev => !prev)}
+                  className="px-2 py-1 rounded-lg bg-obsidian-900 hover:bg-obsidian-800 text-[11px] font-semibold text-slate-300 border border-white/10 min-h-[30px] flex items-center gap-1 touch-manipulation"
                 >
-                  Subject Hub
+                  <HelpCircle className="w-3 h-3 text-cyan-400" />
+                  <span>Guide</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleOpenWizard}
+                  className="px-2.5 py-1 rounded-lg bg-obsidian-900 hover:bg-obsidian-800 text-[11px] font-semibold text-cyan-300 border border-cyan-500/30 min-h-[30px] touch-manipulation"
+                >
+                  Subjects
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowFlightPlanBanner(false)}
                   aria-label="Dismiss banner"
-                  className="p-1 rounded-lg text-slate-400 hover:text-white min-w-[32px] min-h-[32px] flex items-center justify-center touch-manipulation"
+                  className="p-1 rounded-lg text-slate-400 hover:text-white min-w-[28px] min-h-[28px] flex items-center justify-center touch-manipulation"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -544,20 +562,20 @@ export const App: React.FC = () => {
             </div>
 
             {/* DESKTOP & TABLET BANNER (>= 640px) */}
-            <div className="hidden sm:flex p-4 rounded-2xl bg-gradient-to-r from-cyan-950/70 via-indigo-950/70 to-obsidian-900 border border-cyan-500/40 shadow-[0_0_25px_rgba(6,182,212,0.25)] items-center justify-between gap-3 animate-fadeIn">
+            <div className="hidden sm:flex p-3.5 rounded-2xl bg-obsidian-850 border border-cyan-500/25 shadow-sm items-center justify-between gap-3 animate-fadeIn">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-300 shadow-[0_0_15px_rgba(6,182,212,0.3)] flex-shrink-0">
-                  <Sparkles className="w-5 h-5 text-cyan-400" />
+                <div className="w-9 h-9 rounded-xl bg-cyan-950/60 border border-cyan-500/30 flex items-center justify-center text-cyan-400 flex-shrink-0">
+                  <Sparkles className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-base font-extrabold text-white flex items-center gap-2 flex-wrap">
-                    <span>Welcome to Academic Mission Control 🚀</span>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-700/60">
-                      Live Predicted SGPA: {calculation.sgpa > 0 ? calculation.sgpa.toFixed(2) : '--.--'}
+                  <h3 className="text-sm font-extrabold text-white flex items-center gap-2 flex-wrap">
+                    <span>{SEMESTER_METADATA[currentSemester].title} Workspace</span>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-500/30">
+                      SGPA: {calculation.sgpa > 0 ? calculation.sgpa.toFixed(2) : '--.--'}
                     </span>
                   </h3>
-                  <p className="text-xs text-slate-300 mt-0.5">
-                    All your course marks, attendance credits, and external targets have landed in your {SEMESTER_METADATA[currentSemester].title} Matrix.
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Paste CUIMS marks, slide external targets, or tap any letter grade chip to test SGPA.
                   </p>
                 </div>
               </div>
@@ -565,19 +583,70 @@ export const App: React.FC = () => {
               <div className="flex items-center gap-2 flex-shrink-0">
                 <button
                   type="button"
-                  onClick={handleOpenWizard}
-                  className="px-3 py-1.5 rounded-xl bg-obsidian-850 hover:bg-obsidian-800 text-xs font-semibold text-slate-300 border border-white/10 transition-colors min-h-[36px]"
+                  onClick={() => setShowQuickGuide(prev => !prev)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors min-h-[34px] flex items-center gap-1.5 ${
+                    showQuickGuide
+                      ? 'bg-cyan-950 text-cyan-300 border-cyan-500/40'
+                      : 'bg-obsidian-900 hover:bg-obsidian-800 text-slate-300 border-white/10'
+                  }`}
                 >
-                  Reopen Subject Hub
+                  <HelpCircle className="w-3.5 h-3.5 text-cyan-400" />
+                  <span>{showQuickGuide ? 'Hide Guide' : 'How to Use'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleOpenWizard}
+                  className="px-3 py-1.5 rounded-xl bg-obsidian-900 hover:bg-obsidian-800 text-xs font-semibold text-cyan-300 border border-white/10 transition-colors min-h-[34px]"
+                >
+                  Card View
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowFlightPlanBanner(false)}
-                  className="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center"
+                  className="p-1.5 rounded-xl bg-obsidian-900 hover:bg-obsidian-800 text-slate-400 hover:text-white border border-white/10 transition-colors min-h-[34px] min-w-[34px] flex items-center justify-center"
                   title="Dismiss banner"
                 >
                   <X className="w-4 h-4" />
                 </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Interactive 3-Step Plain-Language Guide (On Demand) */}
+        {showQuickGuide && (
+          <div className="mb-3 sm:mb-4 p-3.5 rounded-2xl glass-card border border-cyan-500/30 space-y-2.5 animate-fadeIn">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
+                <HelpCircle className="w-4 h-4 text-cyan-400" />
+                <span>3 Simple Ways to Use CU GradePulse</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowQuickGuide(false)}
+                className="text-xs font-semibold text-slate-400 hover:text-white px-2 py-0.5 rounded-lg"
+              >
+                Close
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+              <div className="p-2.5 rounded-xl bg-obsidian-900/70 border border-white/10 space-y-1">
+                <div className="font-bold text-cyan-300">1. Fill Internal Marks</div>
+                <p className="text-[11px] text-slate-400 leading-snug">
+                  Type your total internal score directly, or tap <strong>Paste</strong> on any card to copy-paste marks from CUIMS.
+                </p>
+              </div>
+              <div className="p-2.5 rounded-xl bg-obsidian-900/70 border border-white/10 space-y-1">
+                <div className="font-bold text-emerald-400">2. Check Pass &amp; Next Grade</div>
+                <p className="text-[11px] text-slate-400 leading-snug">
+                  Slide expected end-term marks to see exact pass floors (<em>Need X/60</em>) and 1-tap next grade jumps.
+                </p>
+              </div>
+              <div className="p-2.5 rounded-xl bg-obsidian-900/70 border border-white/10 space-y-1">
+                <div className="font-bold text-indigo-400">3. Fast SGPA Guess Mode</div>
+                <p className="text-[11px] text-slate-400 leading-snug">
+                  In a hurry? Tap <strong>Guess Grade</strong> on any card and pick A+, A, B+ to see your SGPA &amp; CGPA instantly.
+                </p>
               </div>
             </div>
           </div>
@@ -629,7 +698,7 @@ export const App: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsTrackModalOpen(true)}
-                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-cyan-950/70 hover:bg-cyan-900/70 border border-cyan-500/40 text-cyan-300 text-xs font-semibold shadow-[0_0_12px_rgba(6,182,212,0.2)] transition-all min-h-[36px] min-w-0 touch-manipulation"
+                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-cyan-950/60 hover:bg-cyan-900/60 border border-cyan-500/35 text-cyan-300 text-xs font-semibold transition-all min-h-[36px] min-w-0 touch-manipulation"
               >
                 <span className="flex-shrink-0">{COHORT_TRACKS_INFO.find(t => t.id === currentTrackId)?.icon || '🌐'}</span>
                 <span className="truncate">{COHORT_TRACKS_INFO.find(t => t.id === currentTrackId)?.name || 'General CSE'}</span>
@@ -652,73 +721,25 @@ export const App: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsAddSubjectModalOpen(true)}
-            className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-900/60 to-violet-900/60 hover:from-indigo-800/70 hover:to-violet-800/70 text-indigo-200 border border-indigo-500/35 text-xs font-semibold flex items-center gap-1.5 transition-all shadow-[0_0_10px_rgba(99,102,241,0.15)] min-h-[36px] whitespace-nowrap flex-shrink-0 active:scale-95 touch-manipulation"
+            className="px-3 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white text-xs font-bold flex items-center gap-1.5 transition-all min-h-[36px] whitespace-nowrap flex-shrink-0 active:scale-95 touch-manipulation shadow-sm"
           >
-            <Plus className="w-3.5 h-3.5 text-indigo-400" />
+            <Plus className="w-3.5 h-3.5" />
             <span>Add Subject</span>
           </button>
         </div>
 
-        {/* Section Header & Bento Filters */}
-<div id="course-matrix" className="space-y-2.5 mb-4 scroll-mt-20">
-          {/* Compact Single-Line Header */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 flex-shrink-0">
-                <Grid className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-cyan-400" />
-              </div>
-              <div className="min-w-0">
-                <h2 className="text-sm sm:text-lg font-extrabold tracking-tight text-white truncate">
-                  {SEMESTER_METADATA[currentSemester].title} Subjects
-                </h2>
-                <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-mono text-slate-400">
-                  <span>{courses.filter(c => !c.isExcluded).length}/{courses.length} active</span>
-                  {courses.some(c => c.isExcluded) && (
-                    <button
-                      type="button"
-                      onClick={handleIncludeAllCourses}
-                      className="text-cyan-400 hover:text-cyan-300 font-bold underline touch-manipulation"
-                    >
-                      Include all
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Active Filter Reset + Credits Pill */}
-            <div className="flex items-center gap-1.5 flex-shrink-0">
-              {(filterGroup !== 'ALL' || filterMode !== 'ALL' || filterCredits !== 'ALL' || searchQuery) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFilterGroup('ALL');
-                    setFilterMode('ALL');
-                    setFilterCredits('ALL');
-                    setSearchQuery('');
-                  }}
-                  className="text-[10px] font-mono px-2 py-1 rounded-lg bg-rose-950/60 border border-rose-500/35 text-rose-300 hover:text-white transition-colors touch-manipulation"
-                >
-                  Reset
-                </button>
-              )}
-              <span className="text-[11px] font-mono font-semibold px-2.5 py-1 rounded-full bg-obsidian-850 border border-white/10 text-cyan-300">
-                {courses.filter(c => !c.isExcluded).reduce((sum, c) => sum + c.credits, 0).toFixed(1)} Cr
-              </span>
-            </div>
-          </div>
-
-          {/* Search + Multi-Dimensional Filter Strip (Group + Scheme Mode + Credits) */}
-          <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-2">
-            {/* Compact Search Input */}
-            <div className="relative flex-1 min-w-0">
+        {/* Section Header & Progressive Filters */}
+        <div id="course-matrix" className="space-y-2.5 mb-4 scroll-mt-20">
+          {/* Search + Filters Toggle Row */}
+          <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+            <div className="relative flex-1 min-w-[180px]">
               <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={`Filter ${courses.length} subjects by code or name...`}
-                className="w-full pl-8 sm:pl-9 pr-8 py-1.5 sm:py-2 rounded-xl bg-obsidian-850/80 border border-white/10 text-xs sm:text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500/60 min-h-[38px] sm:min-h-[40px] font-sans"
+                placeholder={`Search ${courses.length} subjects...`}
+                className="w-full pl-8 sm:pl-9 pr-8 py-1.5 sm:py-2 rounded-xl bg-obsidian-850 border border-white/10 text-xs sm:text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500/60 min-h-[38px] font-sans"
               />
               {searchQuery && (
                 <button
@@ -732,9 +753,63 @@ export const App: React.FC = () => {
               )}
             </div>
 
-            {/* Single Horizontal Scrollable Filter Bar (Zero Wrapping on Mobile) */}
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-shrink-0">
-              {/* Group Pills (auto-hides empty groups like Direct Grade (0) on Sem 1) */}
+            <div className="flex items-center gap-1.5 flex-shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowDashboardFilters(prev => !prev)}
+                className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold border flex items-center gap-1.5 transition-colors touch-manipulation ${
+                  showDashboardFilters || filterGroup !== 'ALL' || filterMode !== 'ALL' || filterCredits !== 'ALL'
+                    ? 'bg-cyan-950 text-cyan-300 border-cyan-500/40'
+                    : 'bg-obsidian-850 text-slate-300 border-white/10 hover:text-white'
+                }`}
+              >
+                <Filter className="w-3.5 h-3.5" />
+                <span>Filters</span>
+                {(filterGroup !== 'ALL' || filterMode !== 'ALL' || filterCredits !== 'ALL') && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
+                )}
+              </button>
+
+              {!showFlightPlanBanner && (
+                <button
+                  type="button"
+                  onClick={() => setShowQuickGuide(prev => !prev)}
+                  className={`min-h-[38px] px-2.5 py-1.5 rounded-xl text-xs font-semibold border flex items-center gap-1 transition-colors touch-manipulation ${
+                    showQuickGuide
+                      ? 'bg-cyan-950 text-cyan-300 border-cyan-500/40'
+                      : 'bg-obsidian-850 text-slate-300 border-white/10 hover:text-white'
+                  }`}
+                  title="3-Step Guide"
+                >
+                  <HelpCircle className="w-3.5 h-3.5 text-cyan-400" />
+                  <span className="hidden sm:inline">Guide</span>
+                </button>
+              )}
+
+              {(filterGroup !== 'ALL' || filterMode !== 'ALL' || filterCredits !== 'ALL' || searchQuery) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFilterGroup('ALL');
+                    setFilterMode('ALL');
+                    setFilterCredits('ALL');
+                    setSearchQuery('');
+                  }}
+                  className="min-h-[38px] text-xs font-semibold px-2.5 py-1.5 rounded-xl bg-rose-950/60 border border-rose-500/35 text-rose-300 hover:text-white transition-colors touch-manipulation"
+                >
+                  Reset
+                </button>
+              )}
+
+              <span className="hidden sm:inline-flex items-center text-xs font-mono font-semibold px-2.5 py-1.5 rounded-xl bg-obsidian-850 border border-white/10 text-cyan-300 min-h-[38px]">
+                {courses.filter(c => !c.isExcluded).reduce((sum, c) => sum + c.credits, 0).toFixed(1)} Cr
+              </span>
+            </div>
+          </div>
+
+          {/* Expandable Filter Chips */}
+          {(showDashboardFilters || filterGroup !== 'ALL' || filterMode !== 'ALL' || filterCredits !== 'ALL') && (
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 animate-fadeIn">
               {([
                 { id: 'ALL', label: `All (${courses.length})`, count: courses.length },
                 { id: 'A', label: `Core (${courses.filter(c => c.group === 'A').length})`, count: courses.filter(c => c.group === 'A').length },
@@ -749,8 +824,8 @@ export const App: React.FC = () => {
                     onClick={() => setFilterGroup(tab.id)}
                     className={`px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-all border min-h-[34px] flex-shrink-0 touch-manipulation ${
                       filterGroup === tab.id
-                        ? 'bg-cyan-950 text-cyan-300 border-cyan-500/50 shadow-[0_0_10px_rgba(6,182,212,0.2)]'
-                        : 'bg-obsidian-850/70 text-slate-400 border-white/10 hover:text-slate-200'
+                        ? 'bg-cyan-950 text-cyan-300 border-cyan-500/50'
+                        : 'bg-obsidian-850 text-slate-400 border-white/10 hover:text-slate-200'
                     }`}
                   >
                     {tab.label}
@@ -759,15 +834,14 @@ export const App: React.FC = () => {
 
               <span className="h-4 w-px bg-white/10 flex-shrink-0 mx-0.5" />
 
-              {/* Scheme / Type Filter Dropdown (Theory, Hybrid, Practical, Direct) */}
               <select
                 value={filterMode}
                 onChange={(e) => setFilterMode(e.target.value as typeof filterMode)}
                 aria-label="Filter by evaluation scheme"
                 className={`px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-mono font-semibold border min-h-[34px] flex-shrink-0 focus:outline-none cursor-pointer touch-manipulation ${
                   filterMode !== 'ALL'
-                    ? 'bg-indigo-950/80 text-indigo-300 border-indigo-500/50'
-                    : 'bg-obsidian-850/80 text-slate-300 border-white/10'
+                    ? 'bg-indigo-950 text-indigo-300 border-indigo-500/40'
+                    : 'bg-obsidian-850 text-slate-300 border-white/10'
                 }`}
               >
                 <option value="ALL" className="bg-obsidian-900">Type: All</option>
@@ -777,24 +851,33 @@ export const App: React.FC = () => {
                 <option value="DIRECT" className="bg-obsidian-900">Direct Grade</option>
               </select>
 
-              {/* Credits Weight Filter Dropdown (High Impact 4+, Standard 3, Low 1-2) */}
               <select
                 value={filterCredits}
                 onChange={(e) => setFilterCredits(e.target.value as typeof filterCredits)}
                 aria-label="Filter by course credits"
                 className={`px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-mono font-semibold border min-h-[34px] flex-shrink-0 focus:outline-none cursor-pointer touch-manipulation ${
                   filterCredits !== 'ALL'
-                    ? 'bg-emerald-950/80 text-emerald-300 border-emerald-500/50'
-                    : 'bg-obsidian-850/80 text-slate-300 border-white/10'
+                    ? 'bg-emerald-950 text-emerald-300 border-emerald-500/40'
+                    : 'bg-obsidian-850 text-slate-300 border-white/10'
                 }`}
               >
                 <option value="ALL" className="bg-obsidian-900">Credits: All</option>
-                <option value="HIGH" className="bg-obsidian-900">4–5 Cr (High Impact)</option>
+                <option value="HIGH" className="bg-obsidian-900">4–5 Cr (High)</option>
                 <option value="MID" className="bg-obsidian-900">3 Cr (Standard)</option>
-                <option value="LOW" className="bg-obsidian-900">1–2 Cr (Labs/Minor)</option>
+                <option value="LOW" className="bg-obsidian-900">1–2 Cr (Minor)</option>
               </select>
+
+              {courses.some(c => c.isExcluded) && (
+                <button
+                  type="button"
+                  onClick={handleIncludeAllCourses}
+                  className="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-cyan-950 text-cyan-300 border border-cyan-500/35 whitespace-nowrap"
+                >
+                  Include All Excluded
+                </button>
+              )}
             </div>
-          </div>
+          )}
         </div>
 
         {/* Course Grid */}

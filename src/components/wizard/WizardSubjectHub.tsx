@@ -325,7 +325,7 @@ export const WizardSubjectHub: React.FC<WizardSubjectHubProps> = ({
         <button
           type="button"
           onClick={onSkipToDashboard}
-          className="min-h-[38px] px-4 sm:px-5 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-bold text-xs sm:text-sm shadow-[0_0_16px_rgba(6,182,212,0.3)] flex items-center gap-1.5 transition-all active:scale-95 whitespace-nowrap"
+          className="min-h-[38px] px-4 sm:px-5 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white font-bold text-xs sm:text-sm shadow-sm flex items-center gap-1.5 transition-colors active:scale-95 whitespace-nowrap"
         >
           <span>Dashboard{liveSgpa > 0 ? ` (${liveSgpa.toFixed(2)})` : ''}</span>
           <ArrowRight className="w-3.5 h-3.5" />

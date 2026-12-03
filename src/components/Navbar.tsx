@@ -12,7 +12,9 @@ import {
   Gauge,
   Zap,
   Plus,
-  Heart
+  Heart,
+  Sun,
+  Moon
 } from 'lucide-react';
 import { BatchYear, CurveMode, CohortTrackId, SemesterId } from '../types';
 import { getActiveBatches } from '../data/cseCatalog';
@@ -35,6 +37,8 @@ interface NavbarProps {
   onOpenWizard?: () => void;
   onOpenFeedback?: () => void;
   globalHearts?: number;
+  theme?: 'light' | 'dark';
+  onToggleTheme?: () => void;
   onResetAll: () => void;
 }
 
@@ -53,6 +57,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenWizard,
   onOpenFeedback,
   globalHearts,
+  theme = 'light',
+  onToggleTheme,
   onResetAll,
 }) => {
   const activeBatches = getActiveBatches();
@@ -253,6 +259,23 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span className="hidden lg:inline font-sans text-[11px] font-semibold text-rose-200/90">
                 Feedback
               </span>
+            </button>
+          )}
+
+          {/* Theme Switcher (Clean Daylight Light / Calm Night Slate) */}
+          {onToggleTheme && (
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              title={theme === 'light' ? 'Switch to Night Slate mode' : 'Switch to Clean Light mode'}
+              aria-label="Toggle color theme"
+              className="flex items-center justify-center p-1 sm:p-2 rounded-lg bg-obsidian-850 hover:bg-obsidian-800 text-slate-300 hover:text-cyan-400 border border-white/10 transition-colors active:scale-95 touch-manipulation flex-shrink-0"
+            >
+              {theme === 'light' ? (
+                <Moon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-500" />
+              ) : (
+                <Sun className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400" />
+              )}
             </button>
           )}
 

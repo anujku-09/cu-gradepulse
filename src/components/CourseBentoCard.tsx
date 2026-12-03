@@ -16,6 +16,7 @@ import {
   Unlock,
   AlertTriangle,
   ArrowUpRight,
+  MoreHorizontal,
 } from 'lucide-react';
 import { Course, CourseResult, GradeLevel, CourseType } from '../types';
 import { GRADE_COLORS, GRADE_POINTS, getCourseExamInsight } from '../utils/gradeCalculations';
@@ -57,7 +58,7 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
 }) => {
   const [isAccordionOpen, setIsAccordionOpen] = useState(false);
   const [showRegexBox, setShowRegexBox] = useState(false);
-  const [showLockBar, setShowLockBar] = useState(false);
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
 
   const {
     predictedGrade,
@@ -141,7 +142,7 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
         isExcluded
           ? 'opacity-65 border-white/10 hover:opacity-100'
           : result.isBacklog
-          ? 'border-rose-500/50 shadow-[0_0_25px_rgba(239,68,68,0.22)]'
+          ? 'border-rose-500/50 shadow-sm'
           : theme.border
       }`}
     >
@@ -213,120 +214,130 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
           {course.name}
         </h3>
 
-        {/* 3. Single-Row Unified Action Toolbar */}
-        <div className="mt-2 p-1 rounded-xl bg-obsidian-950/65 border border-white/[0.08] flex items-center justify-between gap-1 text-[10px] font-mono">
+        {/* 3. Clean Essential Action Toolbar (Paste, Att, ••• More) */}
+        <div className="mt-2 p-1 rounded-xl bg-obsidian-950/60 border border-white/[0.08] flex items-center justify-between gap-1.5 text-[10px] font-mono">
+          <div className="flex items-center gap-1 min-w-0">
+            {course.type !== 'DirectGrade' && (
+              <button
+                type="button"
+                onClick={() => setShowRegexBox(!showRegexBox)}
+                title="Paste copied marks from CUIMS"
+                className={`px-2.5 py-1 rounded-lg border transition-colors flex items-center gap-1 font-semibold whitespace-nowrap ${
+                  showRegexBox
+                    ? 'bg-cyan-950 text-cyan-300 border-cyan-500/50'
+                    : 'bg-obsidian-850 text-cyan-400 border-white/10 hover:border-cyan-500/40'
+                }`}
+              >
+                <ClipboardPaste className="w-3 h-3" />
+                <span>Paste Marks</span>
+              </button>
+            )}
+
+            {attendanceComp && course.type !== 'DirectGrade' && (
+              <button
+                type="button"
+                onClick={() => {
+                  onUpdateDirectInternal(course.id, undefined);
+                  const isFull = attendanceComp.rawObtained >= attendanceComp.rawMax;
+                  onUpdateComponentMarks(course.id, attendanceComp.id, isFull ? 0 : attendanceComp.rawMax);
+                }}
+                title="Claim full attendance marks"
+                className={`px-2 py-1 rounded-lg border transition-colors flex items-center gap-1 font-semibold whitespace-nowrap ${
+                  hasFullAttendance
+                    ? 'bg-emerald-950 text-emerald-300 border-emerald-500/40'
+                    : 'bg-obsidian-850 text-slate-300 border-white/10 hover:text-emerald-400'
+                }`}
+              >
+                <Check className="w-3 h-3" />
+                <span>{hasFullAttendance ? `+${attendanceComp.rawMax} Att` : '+Att'}</span>
+              </button>
+            )}
+          </div>
+
           <button
             type="button"
-            onClick={() => onToggleCourseExcluded(course.id)}
-            title={isExcluded ? 'Include in SGPA' : 'Exclude from SGPA'}
-            className={`px-2 py-1 rounded-lg font-bold flex items-center gap-1 transition-all whitespace-nowrap flex-shrink-0 ${
-              isExcluded
-                ? 'bg-rose-950/60 text-rose-300 border border-rose-500/35'
-                : 'bg-emerald-950/40 text-emerald-300 border border-emerald-500/25 hover:bg-emerald-900/50'
+            onClick={() => setShowMoreMenu((prev) => !prev)}
+            title="Swap subject, edit credits/scheme, or exclude from SGPA"
+            className={`px-2 py-1 rounded-lg border transition-colors flex items-center gap-1 font-semibold whitespace-nowrap flex-shrink-0 ${
+              showMoreMenu || isExcluded
+                ? 'bg-cyan-950 text-cyan-300 border-cyan-500/40'
+                : 'bg-obsidian-850 text-slate-300 border-white/10 hover:text-white'
             }`}
           >
-            {isExcluded ? <EyeOff className="w-3 h-3 text-rose-400" /> : <Check className="w-3 h-3 text-emerald-400" />}
-            <span>{isExcluded ? 'Excl' : 'SGPA'}</span>
+            <MoreHorizontal className="w-3.5 h-3.5" />
+            <span>{isExcluded ? 'Excluded' : 'Manage'}</span>
           </button>
-
-          {attendanceComp && course.type !== 'DirectGrade' && (
-            <button
-              type="button"
-              onClick={() => {
-                onUpdateDirectInternal(course.id, undefined);
-                const isFull = attendanceComp.rawObtained >= attendanceComp.rawMax;
-                onUpdateComponentMarks(course.id, attendanceComp.id, isFull ? 0 : attendanceComp.rawMax);
-              }}
-              title="Toggle full attendance marks"
-              className={`px-2 py-1 rounded-lg border transition-all flex items-center gap-1 font-semibold whitespace-nowrap flex-shrink-0 ${
-                hasFullAttendance
-                  ? 'bg-emerald-950/70 text-emerald-300 border-emerald-500/45'
-                  : 'bg-obsidian-900 text-slate-400 border-white/10 hover:text-slate-200'
-              }`}
-            >
-              <Check className="w-3 h-3" />
-              <span>{hasFullAttendance ? `+${attendanceComp.rawMax}` : 'Att'}</span>
-            </button>
-          )}
-
-          {course.type !== 'DirectGrade' && (
-            <button
-              type="button"
-              onClick={() => setShowRegexBox(!showRegexBox)}
-              title="Paste CUIMS marks"
-              className={`px-2 py-1 rounded-lg border transition-all flex items-center gap-1 font-semibold whitespace-nowrap flex-shrink-0 ${
-                showRegexBox
-                  ? 'bg-cyan-950 text-cyan-200 border-cyan-500/50'
-                  : 'bg-obsidian-900 text-cyan-400 border-white/10 hover:border-cyan-500/40'
-              }`}
-            >
-              <ClipboardPaste className="w-3 h-3" />
-              <span>Paste</span>
-            </button>
-          )}
-
-          {!isExcluded && course.type !== 'DirectGrade' && onLockGrade && (
-            <button
-              type="button"
-              onClick={() => setShowLockBar((prev) => !prev)}
-              title="Lock assumed letter grade directly"
-              className={`px-2 py-1 rounded-lg font-semibold border flex items-center gap-1 transition-colors whitespace-nowrap flex-shrink-0 ${
-                isLocked || showLockBar
-                  ? 'bg-cyan-950 text-cyan-200 border-cyan-500/50'
-                  : 'bg-obsidian-900 text-slate-300 border-white/10 hover:text-cyan-300'
-              }`}
-            >
-              <Lock className="w-3 h-3 text-cyan-400" />
-              <span>{isLocked ? course.lockedGrade : 'Lock'}</span>
-            </button>
-          )}
-
-          {onOpenSwapSubject && (
-            <button
-              type="button"
-              onClick={() => onOpenSwapSubject(course)}
-              title="Swap subject across classes/semesters"
-              className="px-2 py-1 rounded-lg font-semibold text-cyan-300 hover:text-white bg-cyan-950/35 hover:bg-cyan-900/50 border border-cyan-500/25 flex items-center gap-1 transition-colors whitespace-nowrap flex-shrink-0"
-            >
-              <ArrowLeftRight className="w-3 h-3 text-cyan-400" />
-              <span className="hidden sm:inline">Swap</span>
-            </button>
-          )}
-
-          {onOpenEditCourse && (
-            <button
-              type="button"
-              onClick={() => onOpenEditCourse(course)}
-              title="Configure code, credits, or scheme"
-              aria-label={`Configure ${course.code}`}
-              className="p-1.5 rounded-lg text-slate-300 hover:text-cyan-300 bg-obsidian-900 hover:bg-white/10 border border-white/10 transition-colors flex-shrink-0"
-            >
-              <Settings2 className="w-3.5 h-3.5" />
-            </button>
-          )}
         </div>
 
-        {/* Collapsible Quick Grade-Lock Bar (Auto-visible when locked, Detailed View, or toggled) */}
-        {!isExcluded && course.type !== 'DirectGrade' && onLockGrade && (isLocked || showLockBar || isDetailedView) && (
-          <div className={`mt-2 p-1.5 rounded-xl border space-y-1 transition-colors animate-fadeIn ${
+        {/* Progressive Utility Drawer (Swap, Edit Scheme/Credits, Exclude) */}
+        {showMoreMenu && (
+          <div className="mt-1.5 p-1.5 rounded-xl bg-obsidian-950/80 border border-white/10 flex items-center justify-between gap-1 text-[10px] font-mono animate-fadeIn">
+            {onOpenSwapSubject && (
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenSwapSubject(course);
+                  setShowMoreMenu(false);
+                }}
+                className="flex-1 px-2 py-1 rounded-lg bg-obsidian-850 hover:bg-obsidian-800 text-slate-200 border border-white/10 flex items-center justify-center gap-1 transition-colors whitespace-nowrap"
+              >
+                <ArrowLeftRight className="w-3 h-3 text-cyan-400" />
+                <span>Swap</span>
+              </button>
+            )}
+
+            {onOpenEditCourse && (
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenEditCourse(course);
+                  setShowMoreMenu(false);
+                }}
+                className="flex-1 px-2 py-1 rounded-lg bg-obsidian-850 hover:bg-obsidian-800 text-slate-200 border border-white/10 flex items-center justify-center gap-1 transition-colors whitespace-nowrap"
+              >
+                <Settings2 className="w-3 h-3 text-indigo-400" />
+                <span>Edit Info</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => onToggleCourseExcluded(course.id)}
+              className={`flex-1 px-2 py-1 rounded-lg border flex items-center justify-center gap-1 font-semibold transition-colors whitespace-nowrap ${
+                isExcluded
+                  ? 'bg-emerald-950 text-emerald-300 border-emerald-500/35'
+                  : 'bg-rose-950/60 text-rose-300 border-rose-500/30'
+              }`}
+            >
+              {isExcluded ? <Check className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+              <span>{isExcluded ? 'Include' : 'Exclude'}</span>
+            </button>
+          </div>
+        )}
+
+        {/* Always-Visible Calm Guess-Grade Strip (Fast SGPA Preview) */}
+        {!isExcluded && course.type !== 'DirectGrade' && onLockGrade && (
+          <div className={`mt-2 p-1.5 rounded-xl border space-y-1 transition-colors ${
             isLocked
-              ? 'bg-cyan-950/30 border-cyan-500/35'
-              : 'bg-obsidian-950/60 border-white/[0.08]'
+              ? 'bg-cyan-950/35 border-cyan-500/35'
+              : 'bg-obsidian-950/50 border-white/[0.08]'
           }`}>
             <div className="flex items-center justify-between px-0.5 text-[9px] font-mono">
               <span className={`flex items-center gap-1 font-semibold ${isLocked ? 'text-cyan-300' : 'text-slate-400'}`}>
                 <Lock className="w-2.5 h-2.5" />
-                <span>{isLocked ? `Locked: ${course.lockedGrade} (${gradePoint} GP)` : 'Override with Letter Grade'}</span>
+                <span>{isLocked ? `Guessed: ${course.lockedGrade} (${gradePoint} GP)` : 'Guess Grade (Fast Preview)'}</span>
               </span>
-              {isLocked && (
+              {isLocked ? (
                 <button
                   type="button"
                   onClick={() => onLockGrade(course.id, undefined)}
-                  className="text-amber-300 hover:text-amber-200 font-bold flex items-center gap-0.5"
+                  className="text-amber-400 hover:text-amber-300 font-bold flex items-center gap-0.5"
                 >
                   <Unlock className="w-2.5 h-2.5" />
-                  <span>Unlock</span>
+                  <span>Reset</span>
                 </button>
+              ) : (
+                <span className="text-slate-500">Tap to preview SGPA</span>
               )}
             </div>
             <div className="grid grid-cols-8 gap-1">
@@ -340,8 +351,8 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
                     onClick={() => onLockGrade(course.id, active ? undefined : g)}
                     className={`py-1 rounded-md text-[10px] font-mono font-bold border transition-all active:scale-95 ${
                       active
-                        ? `${gTheme.bg} ${gTheme.border} ${gTheme.text} ring-1 ring-cyan-400/60`
-                        : 'bg-obsidian-900 text-slate-300 border-white/10 hover:border-cyan-500/40 hover:text-white'
+                        ? `${gTheme.bg} ${gTheme.border} ${gTheme.text} ring-1 ring-cyan-400/50`
+                        : 'bg-obsidian-850 text-slate-400 border-white/10 hover:border-cyan-500/40 hover:text-slate-200'
                     }`}
                   >
                     {g}
@@ -755,7 +766,7 @@ export const CourseBentoCard: React.FC<CourseBentoCardProps> = ({
           onClick={() => onInspect(course.id)}
           className="w-full min-h-[36px] py-1.5 px-3 rounded-xl bg-obsidian-850 hover:bg-obsidian-800 active:scale-[0.99] text-slate-200 hover:text-white border border-white/10 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all"
         >
-          <span>{course.customCutoffs ? 'Details • Custom Cutoffs' : 'Details • Snap & Cutoffs'}</span>
+          <span>{course.customCutoffs ? 'Custom Cutoffs & Targets' : 'Cutoffs & Grade Calculator'}</span>
           <ChevronRight className="w-3.5 h-3.5 text-cyan-400" />
         </button>
       </div>

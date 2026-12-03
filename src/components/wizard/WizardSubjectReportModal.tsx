@@ -350,7 +350,7 @@ export const WizardSubjectReportModal: React.FC<WizardSubjectReportModalProps> =
           <button
             type="button"
             onClick={onFinishOnDashboard}
-            className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-bold text-xs sm:text-sm shadow-[0_0_15px_rgba(6,182,212,0.3)] flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-98"
+            className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white font-bold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 transition-colors cursor-pointer active:scale-98"
           >
             <Sparkles className="w-4 h-4" />
             <span>Finish &amp; View This Subject on Dashboard 🚀</span>

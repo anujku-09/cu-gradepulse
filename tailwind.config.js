@@ -9,16 +9,30 @@ export default {
     extend: {
       colors: {
         obsidian: {
-          950: '#050507',
-          900: '#09090B',
-          850: '#111116',
-          800: '#18181F',
-          700: '#23232C',
-          600: '#32323E',
+          950: 'rgb(var(--obs-950) / <alpha-value>)',
+          900: 'rgb(var(--obs-900) / <alpha-value>)',
+          850: 'rgb(var(--obs-850) / <alpha-value>)',
+          800: 'rgb(var(--obs-800) / <alpha-value>)',
+          700: 'rgb(var(--obs-700) / <alpha-value>)',
+          600: 'rgb(var(--obs-600) / <alpha-value>)',
+        },
+        // Calmed Sky/Azure palette replacing harsh neon cyan glare
+        cyan: {
+          50: '#F0F7FF',
+          100: '#E0EFFE',
+          200: '#BAE0FD',
+          300: '#7CC4FA',
+          400: '#38A3F5',
+          500: '#2589E6',
+          600: '#1D6FC4',
+          700: '#19589E',
+          800: '#174880',
+          900: '#153966',
+          950: '#0E2444',
         },
         grade: {
           emerald: '#10B981',
-          cyan: '#06B6D4',
+          cyan: '#2589E6',
           indigo: '#6366F1',
           violet: '#8B5CF6',
           amber: '#F59E0B',
@@ -44,8 +58,8 @@ export default {
         }
       },
       backgroundImage: {
-        'mesh-glow': 'radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.15) 0%, rgba(6, 182, 212, 0.05) 50%, transparent 80%)',
-        'radial-vignette': 'radial-gradient(circle at center, transparent 0%, rgba(9, 9, 11, 0.8) 100%)',
+        'mesh-glow': 'radial-gradient(circle at 50% 0%, rgba(37, 137, 230, 0.08) 0%, rgba(99, 102, 241, 0.04) 45%, transparent 75%)',
+        'radial-vignette': 'radial-gradient(circle at center, transparent 0%, rgba(15, 23, 42, 0.45) 100%)',
       }
     },
   },

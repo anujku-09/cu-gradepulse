@@ -51,8 +51,8 @@ export const MissionControlHeader: React.FC<MissionControlHeaderProps> = ({
   let sgpaTheme = {
     color: 'text-cyan-400',
     border: 'border-cyan-500/30',
-    glow: 'shadow-[0_0_28px_rgba(6,182,212,0.18)]',
-    badgeBg: 'bg-cyan-950/80 text-cyan-300 border-cyan-800/60',
+    glow: 'shadow-sm',
+    badgeBg: 'bg-cyan-950/80 text-cyan-300 border-cyan-500/30',
     badgeLabel: 'On Track',
   };
 
@@ -60,8 +60,8 @@ export const MissionControlHeader: React.FC<MissionControlHeaderProps> = ({
     sgpaTheme = {
       color: 'text-rose-400',
       border: 'border-rose-500/40',
-      glow: 'shadow-[0_0_28px_rgba(239,68,68,0.25)]',
-      badgeBg: 'bg-rose-950/80 text-rose-300 border-rose-800/60',
+      glow: 'shadow-sm',
+      badgeBg: 'bg-rose-950/80 text-rose-300 border-rose-500/30',
       badgeLabel: 'Backlog Alert',
     };
   } else if (isUnentered) {
@@ -76,40 +76,40 @@ export const MissionControlHeader: React.FC<MissionControlHeaderProps> = ({
     sgpaTheme = {
       color: 'text-emerald-400',
       border: 'border-emerald-500/30',
-      glow: 'shadow-[0_0_28px_rgba(16,185,129,0.2)]',
-      badgeBg: 'bg-emerald-950/80 text-emerald-300 border-emerald-800/60',
+      glow: 'shadow-sm',
+      badgeBg: 'bg-emerald-950/80 text-emerald-300 border-emerald-500/30',
       badgeLabel: 'Merit 9.0+',
     };
   } else if (sgpa >= 8.0) {
     sgpaTheme = {
       color: 'text-cyan-400',
       border: 'border-cyan-500/30',
-      glow: 'shadow-[0_0_28px_rgba(6,182,212,0.2)]',
-      badgeBg: 'bg-cyan-950/80 text-cyan-300 border-cyan-800/60',
+      glow: 'shadow-sm',
+      badgeBg: 'bg-cyan-950/80 text-cyan-300 border-cyan-500/30',
       badgeLabel: 'Honors 8.0+',
     };
   } else if (sgpa >= 7.0) {
     sgpaTheme = {
       color: 'text-indigo-400',
       border: 'border-indigo-500/30',
-      glow: 'shadow-[0_0_28px_rgba(99,102,241,0.2)]',
-      badgeBg: 'bg-indigo-950/80 text-indigo-300 border-indigo-800/60',
+      glow: 'shadow-sm',
+      badgeBg: 'bg-indigo-950/80 text-indigo-300 border-indigo-500/30',
       badgeLabel: 'First Class',
     };
   } else if (sgpa >= 6.0) {
     sgpaTheme = {
       color: 'text-amber-400',
       border: 'border-amber-500/30',
-      glow: 'shadow-[0_0_28px_rgba(245,158,11,0.2)]',
-      badgeBg: 'bg-amber-950/80 text-amber-300 border-amber-800/60',
+      glow: 'shadow-sm',
+      badgeBg: 'bg-amber-950/80 text-amber-300 border-amber-500/30',
       badgeLabel: 'Second Class',
     };
   } else {
     sgpaTheme = {
       color: 'text-orange-400',
       border: 'border-orange-500/30',
-      glow: 'shadow-[0_0_28px_rgba(249,115,22,0.2)]',
-      badgeBg: 'bg-orange-950/80 text-orange-300 border-orange-800/60',
+      glow: 'shadow-sm',
+      badgeBg: 'bg-orange-950/80 text-orange-300 border-orange-500/30',
       badgeLabel: 'Marginal',
     };
   }
@@ -127,7 +127,7 @@ export const MissionControlHeader: React.FC<MissionControlHeaderProps> = ({
     <section className="space-y-2.5 sm:space-y-3.5 mb-3.5 sm:mb-5">
       {/* Backlog Alert Banner */}
       {hasBacklog && backlogCourses.length > 0 && (
-        <div className="rounded-xl sm:rounded-2xl bg-rose-950/40 border border-rose-500/40 px-3 sm:px-4 py-2 sm:py-3 shadow-[0_0_25px_rgba(239,68,68,0.2)] flex items-center gap-2.5 sm:gap-3">
+        <div className="rounded-xl sm:rounded-2xl bg-rose-950/40 border border-rose-500/40 px-3 sm:px-4 py-2 sm:py-3 shadow-sm flex items-center gap-2.5 sm:gap-3">
           <div className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-rose-900/60 border border-rose-500/40 text-rose-300 flex-shrink-0">
             <AlertTriangle className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-rose-400" />
           </div>
@@ -333,7 +333,7 @@ export const MissionControlHeader: React.FC<MissionControlHeaderProps> = ({
           type="button"
           onClick={onOpenForecaster}
           disabled={!onOpenForecaster}
-          className="glass-card rounded-2xl p-4 flex flex-col justify-between text-left border border-emerald-500/25 hover:border-emerald-400/55 hover:shadow-[0_0_24px_rgba(16,185,129,0.18)] transition-all active:scale-[0.99] cursor-pointer group"
+          className="glass-card rounded-2xl p-4 flex flex-col justify-between text-left border border-emerald-500/25 hover:border-emerald-400/55 hover:shadow-md transition-all active:scale-[0.99] cursor-pointer group"
         >
           <div className="w-full">
             <div className="flex items-center justify-between gap-1.5">
